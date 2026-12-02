@@ -75,7 +75,7 @@
     <!-- FORMULARIO -->
     <section id="confirmar" class="section">
       <h2 class="section-title">Confirma tu asistencia</h2>
-      <p class="section-sub">Si ya llenaste el formulario de inscripción, búscate y tus datos aparecerán solitos. 😉</p>
+      <p class="section-sub">¿Fuiste al <b>campamento pasado (2026)</b>? Búscate y llenaremos tus datos con lo que pusiste esa vez. 😉 ¿Es tu primer campamento? Regístrate como nuevo/a.</p>
 
       <div class="card wizard" id="wizard">
         <ol class="steps" id="steps">
@@ -90,7 +90,7 @@
         <!-- PASO 1 -->
         <div class="pane" data-pane="1">
           <h3>👋 ¿Quién eres?</h3>
-          <p class="muted">Escribe tu primer nombre (o un apellido) y un teléfono que pusiste en la inscripción: el tuyo o el de tu papá, mamá o tutor.</p>
+          <p class="muted">Si fuiste al campamento pasado (2026), escribe tu primer nombre (o un apellido) y un teléfono que pusiste en esa inscripción: el tuyo o el de tu papá, mamá o tutor.</p>
           <form id="form-buscar" class="grid2" novalidate>
             <label>Tu nombre
               <input name="nombre" autocomplete="given-name" placeholder="Ej.: Daniela" required>
@@ -100,7 +100,7 @@
             </label>
             <div class="span2 row">
               <button class="btn btn-glow" type="submit" id="btn-buscar">Buscarme 🔍</button>
-              <button class="btn btn-ghost" type="button" id="btn-nuevo">Soy nuevo/a, no me inscribí ✍️</button>
+              <button class="btn btn-ghost" type="button" id="btn-nuevo">No fui al campamento pasado ✍️</button>
             </div>
           </form>
           <div id="buscar-resultado" aria-live="polite"></div>

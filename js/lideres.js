@@ -147,10 +147,10 @@
     const J = datos.jovenes;
     const van = J.filter((j) => estado(j) === "si");
     const k = [
-      ["Inscritos", J.length, "", "var(--cyan)"],
+      ["En la lista", J.length, `${J.filter((j) => j.fuente !== "web").length} del campamento pasado · ${J.filter((j) => j.fuente === "web").length} nuevos`, "var(--cyan)"],
       ["Van ✅", van.length, J.length ? `${Math.round((van.length / J.length) * 100)}% del total` : "", "var(--lime)"],
       ["No van ❌", J.filter((j) => estado(j) === "no").length, "", "var(--pink)"],
-      ["Sin responder ⏳", J.filter((j) => estado(j) === "sin").length, "", "var(--muted)"],
+      ["Sin responder ⏳", J.filter((j) => estado(j) === "sin").length, "del campamento pasado, aún no confirman", "var(--muted)"],
       ["Permiso médico", van.filter((j) => nMed(j)).length, `de ${van.length} que van`, "var(--yellow)"],
       ["Autorización imagen", van.filter((j) => nImg(j)).length, `de ${van.length} que van`, "var(--orange)"],
       ["Toman medicamentos 💊", van.filter((j) => tiene(medicamentos(j))).length, "de los que van", "var(--red-soft)"],
@@ -167,7 +167,7 @@
       return `<tr class="${cls}"><td>${esc(nombre)}</td><td class="n">${L.length}</td><td><span class="minibar"><i style="width:${pct}%"></i></span>${v.length}</td>
         <td class="n">${L.filter((j) => estado(j) === "no").length}</td><td class="n">${L.filter((j) => estado(j) === "sin").length}</td><td class="n">${comp} / ${v.length}</td></tr>`;
     };
-    $("#tbl-barrios").innerHTML = `<thead><tr><th>Barrio</th><th>Inscritos</th><th>Van</th><th>No van</th><th>Sin resp.</th><th>Permisos completos</th></tr></thead>
+    $("#tbl-barrios").innerHTML = `<thead><tr><th>Barrio</th><th>En la lista</th><th>Van</th><th>No van</th><th>Sin resp.</th><th>Permisos completos</th></tr></thead>
       <tbody>${orden.map((b) => fila(b, grupos[b])).join("")}${orden.length > 1 ? fila("Total", J, "total") : ""}</tbody>`;
   }
 
@@ -218,9 +218,9 @@
     const arch = archivos("permiso_medico", "🩺 Médico") + archivos("autorizacion_imagen", "📸 Imagen");
     return `<div class="detalle">
       <div><h4>Datos</h4>${dl([
-        ["Edad", esc(j.edad)], ["Género", esc(j.genero)], ["Barrio", esc(barrioDe(j))], ["Nacimiento", esc(j.fecha_nacimiento)],
+        ["Edad", j.edad ? esc(j.edad) + (j.confirmacion ? "" : " (en 2026)") : "—"], ["Género", esc(j.genero)], ["Barrio", esc(barrioDe(j))], ["Nacimiento", esc(j.fecha_nacimiento)],
         ["Celular", c.telefono_joven ? telLink(c.telefono_joven) : "—"], ["Correo", esc(c.correo)],
-        ["Origen", j.fuente === "web" ? "Se registró en la página" : "Formulario de inscripción"],
+        ["Origen", j.fuente === "web" ? "Nuevo: se registró en esta página" : "Lista del campamento pasado (2026)"],
       ])}</div>
       <div><h4>Contacto</h4>${dl([
         ["Tutor", esc(j.tutor)], ["Tel. 1", telLink(j.telefono1)], ["Tel. 2", telLink(j.telefono2)],
@@ -245,7 +245,7 @@
     const t = [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).join(" · ");
     return `<details class="joven"${abierta ? " open" : ""}><summary>
       <span class="nm">${esc(j.nombres)} ${esc(j.apellidos)}</span><span class="chips">${chips(j)}</span>
-      <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
+      <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años${j.confirmacion ? "" : " (en 2026)"}</span>` : ""}${j.fuente === "web" ? `<span>🆕 Nuevo</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
     </summary>${detalle(j)}</details>`;
   }
   function pintarLista() {

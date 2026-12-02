@@ -205,7 +205,7 @@
       const lista = await rpc("campamento_buscar", { p_nombre: nombre, p_telefono: tel });
       state.tel = tel;
       if (!lista.length) {
-        res.innerHTML = `<div class="result miss"><b>🤔 No te encontramos.</b><p class="muted">Prueba con otro teléfono (el de tu papá, mamá o tutor) o con tu apellido. Si no llenaste la inscripción, regístrate como nuevo/a.</p>
+        res.innerHTML = `<div class="result miss"><b>🤔 No te encontramos.</b><p class="muted">Aquí solo están los jóvenes del <b>campamento pasado (2026)</b>. Prueba con otro teléfono (el de tu papá, mamá o tutor) o con tu apellido. Si no fuiste el año pasado, regístrate como nuevo/a.</p>
           <button class="btn btn-ghost" type="button" data-nuevo>Registrarme como nuevo/a ✍️</button></div>`;
         $("[data-nuevo]", res).addEventListener("click", nuevo);
       } else if (lista.length === 1) {
@@ -254,7 +254,10 @@
     limpiarForm();
     state.joven = j;
     const c = j.confirmacion || {};
-    ["nombres", "apellidos", "edad", "fecha_nacimiento", "genero", "tutor", "telefono1", "telefono2"].forEach((k) => setVal(k, j[k]));
+    // Datos del campamento pasado: la edad ya cambió, así que solo la ponemos si respondió este año
+    const delAnoPasado = !j.confirmacion;
+    ["nombres", "apellidos", "fecha_nacimiento", "genero", "tutor", "telefono1", "telefono2"].forEach((k) => setVal(k, j[k]));
+    if (!delAnoPasado) setVal("edad", j.edad);
     ["alergias", "medicamentos"].forEach((k) => {
       const v = c[k] ?? j[k];
       setVal(k, v && !NADA.test(v) ? v : "");
@@ -270,10 +273,10 @@
     state.sel = { 1: c.taller_bloque1 || null, 2: c.taller_bloque2 || null };
 
     const primer = esc(String(j.nombres).split(" ")[0]);
-    const pista = !j.barrio && j.barrio_original ? `<br><span class="muted">En la inscripción escribiste “${esc(j.barrio_original)}”. Elige tu barrio de la lista.</span>` : "";
+    const pista = !j.barrio && j.barrio_original ? `<br><span class="muted">En el campamento pasado escribiste “${esc(j.barrio_original)}”. Elige tu barrio de la lista.</span>` : "";
     $("#saludo").innerHTML = c.asistira !== undefined
       ? `<div class="hello"><b>¡Hola de nuevo, ${primer}! 👋</b><br>Ya habías respondido. Puedes revisar y actualizar lo que quieras.${pista}</div>`
-      : `<div class="hello"><b>¡Te encontramos, ${primer}! 🎉</b><br>Ya llenamos tus datos de la inscripción. Revísalos y corrige lo que haga falta.${pista}</div>`;
+      : `<div class="hello"><b>¡Te encontramos, ${primer}! 🎉</b><br>Llenamos tus datos con lo que pusiste en el <b>campamento pasado (2026)</b>. Pueden haber cambiado: revisa teléfonos, barrio, alergias y medicamentos, y <b>escribe tu edad actual</b>.${pista}</div>`;
     confeti(80);
     irA(2);
   }

@@ -4,7 +4,7 @@ Página para que los jóvenes confirmen su asistencia al campamento de Hombres J
 
 ## Qué hace
 
-1. **Búscate**: el joven escribe su nombre (o un apellido) y un teléfono que puso en la inscripción (el suyo o el de su papá, mamá o tutor). Si está en la lista de inscritos, sus datos se llenan solos. Si no, puede registrarse como nuevo.
+1. **Búscate**: la lista precargada son los inscritos del **campamento pasado (2026)**, tomados del formulario de 2025. Si el joven fue el año pasado, escribe su nombre (o un apellido) y un teléfono de esa inscripción (el suyo o el de su papá, mamá o tutor) y sus datos se llenan solos, menos la edad, que debe escribir de nuevo. Si no fue, se registra como nuevo.
 2. **Tus datos**: confirma si asiste y revisa sus datos y los del tutor.
 3. **Salud**: alergias y medicamentos, con el recordatorio en rojo de llevarlos.
 4. **Talleres**: elige un taller distinto para cada bloque del martes 5 (9:00 y 10:00), con cupos en vivo.
