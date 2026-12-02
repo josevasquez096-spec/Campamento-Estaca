@@ -237,7 +237,7 @@
         ["Normas", c.acepta_normas ? "Aceptadas" : "—"], ["Comentarios", esc(c.comentarios)],
         ["Respondió", c.actualizado ? esc(new Date(c.actualizado).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })) : "—"],
       ])}
-      <h4 style="margin-top:10px">Permisos subidos</h4><div class="archivos">${arch || '<span class="muted small">Ninguno todavía</span>'}</div></div>
+      <h4 style="margin-top:10px">Permisos subidos</h4><p class="muted small" style="margin:0 0 6px">Verifica que tengan la firma del padre, madre o tutor.</p><div class="archivos">${arch || '<span class="muted small">Ninguno todavía</span>'}</div></div>
     </div>`;
   }
   function tarjeta(j, abierta = false) {

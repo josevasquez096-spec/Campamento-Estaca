@@ -466,7 +466,7 @@
           <div class="stub">${med}${img}</div>
         </div>
         ${tomaMeds ? `<div class="alert-red slim">💊 <b>No olvides llevar tus medicamentos:</b> ${esc(c.medicamentos)}</div>` : `<div class="alert-red slim">💊 <b>Si tomas algún medicamento, llévalo</b> y avísanos aquí si aún no lo anotaste.</div>`}
-        ${!c.n_permiso_medico || !c.n_autorizacion_imagen ? `<p class="muted">Puedes volver a esta página cuando tengas los permisos: búscate con tu nombre y teléfono y súbelos en el paso 5.</p>` : ""}
+        ${!c.n_permiso_medico || !c.n_autorizacion_imagen ? `<p class="muted">Puedes volver a esta página cuando tengas los permisos <b>firmados por tus padres o tutor</b>: búscate con tu nombre y teléfono y súbelos en el paso 5.</p>` : ""}
         <div class="row" style="justify-content:center;margin-top:12px">
           <button class="btn btn-ghost" data-editar>✏️ Editar mi respuesta</button>
           <a class="btn btn-glow" href="#llevar">🎒 ¿Qué llevo?</a>
@@ -498,7 +498,7 @@
   // ---------------- Lista de qué llevar ----------------
   const ITEMS = [
     ["meds", "💊 MIS MEDICAMENTOS (en su empaque, para 3 días)"],
-    ["permisos", "📄 Permiso médico y autorización de imagen firmados"],
+    ["permisos", "📄 Permiso médico y autorización de imagen FIRMADOS por tus padres"],
     ["escrituras", "📖 Escrituras / Biblia y libreta"],
     ["ropa", "👕 Ropa cómoda para 3 días"],
     ["glow", "✨ Camiseta blanca o neón para la Glow Party"],

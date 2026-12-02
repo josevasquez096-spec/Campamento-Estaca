@@ -8,7 +8,7 @@ Página para que los jóvenes confirmen su asistencia al campamento de Hombres J
 2. **Tus datos**: confirma si asiste y revisa sus datos y los del tutor.
 3. **Salud**: alergias y medicamentos, con el recordatorio en rojo de llevarlos.
 4. **Talleres**: elige un taller distinto para cada bloque del martes 5 (9:00 y 10:00), con cupos en vivo.
-5. **Permisos**: sube fotos o PDF del permiso médico y de la autorización de uso de imagen. Puede volver después a subirlos.
+5. **Permisos**: sube fotos o PDF del permiso médico y de la autorización de uso de imagen, **firmados por el padre, madre o tutor** (en la autorización de imagen, la sección “Consentimiento del Padre” de la página 1). Puede volver después a subirlos.
 
 Al final recibe su «pasaporte del campista». También hay una lista interactiva de qué llevar.
 
@@ -48,4 +48,4 @@ Es un sitio estático (HTML, CSS y JS sin dependencias). Con GitHub Pages: *Sett
 
 ## Configuración
 
-`js/config.js`: URL y clave pública de Supabase, fecha de inicio para la cuenta regresiva, lista de barrios y los enlaces a los formularios. Si tienen el formulario de autorización de uso de imagen en PDF, pónganlo en `docs/` y su ruta en `formularioImagen`.
+`js/config.js`: URL y clave pública de Supabase, fecha de inicio para la cuenta regresiva, lista de barrios y los enlaces a los formularios. Los formularios para descargar están en `docs/` (`formularioMedico` y `formularioImagen`).

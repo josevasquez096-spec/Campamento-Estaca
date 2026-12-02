@@ -10,8 +10,7 @@ window.CAMPAMENTO_CONFIG = {
 
   // Formularios para descargar
   formularioMedico: "docs/formulario-permiso-medico.pdf",
-  // Si tienen el formulario de autorización de uso de imagen en PDF, pongan aquí su ruta o enlace.
-  formularioImagen: "",
+  formularioImagen: "docs/autorizacion-uso-imagen.pdf",
 
   // Cuenta compartida del panel de líderes (la clave NO va aquí)
   lideresCorreo: "lideres@campamento-estaca.local",
