@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel de Líderes · Campamento 2027</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#120b2e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/lideres.css">
+</head>
+<body class="panel">
+  <div class="sky" aria-hidden="true"><div class="stars"></div><div class="glow g1"></div><div class="glow g2"></div></div>
+
+  <header class="top">
+    <a class="brand" href="./">🧭 <span>Panel de Líderes</span></a>
+    <div id="who" class="who" hidden>
+      <span id="who-name"></span>
+      <button class="btn btn-ghost sm" id="btn-salir">Salir</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ACCESO -->
+    <section id="acceso" class="auth" hidden>
+      <div class="card auth-card">
+        <h1>🔐 Panel de líderes</h1>
+        <p class="muted">Campamento de Jóvenes 2027 · Estaca Central. Entra con la cuenta (correo y contraseña) que te dio acceso el administrador.</p>
+
+        <form id="f-entrar" class="stack" novalidate>
+          <label>Correo <input name="email" type="email" autocomplete="email" required></label>
+          <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="btn btn-glow" type="submit">Entrar</button>
+          <div class="row between">
+            <button type="button" class="linkbtn" data-vista="crear">¿No tienes cuenta? Créala</button>
+            <button type="button" class="linkbtn" data-vista="olvido">Olvidé mi contraseña</button>
+          </div>
+        </form>
+
+        <form id="f-crear" class="stack" novalidate hidden>
+          <p class="hint">Usa el mismo correo que te autorizó el administrador. Te llegará un correo para confirmarlo.</p>
+          <label>Correo <input name="email" type="email" autocomplete="email" required></label>
+          <label>Contraseña (mínimo 8 caracteres) <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button class="btn btn-glow" type="submit">Crear cuenta</button>
+          <button type="button" class="linkbtn" data-vista="entrar">← Ya tengo cuenta</button>
+        </form>
+
+        <form id="f-olvido" class="stack" novalidate hidden>
+          <p class="hint">Te enviaremos un enlace para crear una contraseña nueva.</p>
+          <label>Correo <input name="email" type="email" autocomplete="email" required></label>
+          <button class="btn btn-glow" type="submit">Enviar enlace</button>
+          <button type="button" class="linkbtn" data-vista="entrar">← Volver</button>
+        </form>
+
+        <form id="f-nueva" class="stack" novalidate hidden>
+          <p class="hint">Escribe tu nueva contraseña.</p>
+          <label>Nueva contraseña <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button class="btn btn-glow" type="submit">Guardar contraseña</button>
+        </form>
+
+        <div id="auth-msg" class="auth-msg" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- SIN ACCESO -->
+    <section id="sin-acceso" class="auth" hidden>
+      <div class="card auth-card">
+        <h1>🙈 Sin acceso todavía</h1>
+        <p>Entraste como <b id="sa-correo"></b>, pero este correo no está autorizado para ver el panel del campamento.</p>
+        <p class="muted">Pide a un administrador del campamento que te agregue en la pestaña “Líderes”.</p>
+        <button class="btn btn-ghost" data-salir>Salir</button>
+      </div>
+    </section>
+
+    <!-- PANEL -->
+    <section id="panel" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Campamento 2027 <span class="scope" id="scope"></span></h1>
+          <p class="muted" id="actualizado"></p>
+        </div>
+        <button class="btn btn-ghost sm" id="btn-recargar">🔄 Actualizar</button>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="resumen" aria-selected="true">📊 Resumen</button>
+        <button role="tab" data-tab="jovenes">👥 Jóvenes</button>
+        <button role="tab" data-tab="salud">🩺 Salud</button>
+        <button role="tab" data-tab="talleres">🎯 Talleres</button>
+        <button role="tab" data-tab="lideres" id="tab-lideres" hidden>🔑 Líderes</button>
+      </nav>
+
+      <!-- Resumen -->
+      <div class="tab" data-panel="resumen">
+        <div class="kpis" id="kpis"></div>
+        <div class="card pad">
+          <h2>Por barrio</h2>
+          <div class="table-scroll"><table class="tbl" id="tbl-barrios"></table></div>
+        </div>
+      </div>
+
+      <!-- Jóvenes -->
+      <div class="tab" data-panel="jovenes" hidden>
+        <div class="filters">
+          <input id="q" type="search" placeholder="🔍 Buscar nombre, tutor o teléfono">
+          <select id="f-barrio"></select>
+          <select id="f-estado">
+            <option value="">Todos los estados</option>
+            <option value="si">✅ Van</option>
+            <option value="no">❌ No van</option>
+            <option value="sin">⏳ Sin responder</option>
+          </select>
+          <select id="f-docs">
+            <option value="">Permisos: todos</option>
+            <option value="faltan">Les falta algún permiso</option>
+            <option value="completos">Permisos completos</option>
+          </select>
+          <button class="btn btn-ghost sm" id="btn-csv">⬇️ Excel (CSV)</button>
+        </div>
+        <p class="muted small" id="conteo"></p>
+        <div id="lista" class="lista"></div>
+      </div>
+
+      <!-- Salud -->
+      <div class="tab" data-panel="salud" hidden>
+        <div class="filters">
+          <p class="muted small grow">Jóvenes que van (o no han respondido) con alergias, medicamentos, dieta o condiciones.</p>
+          <button class="btn btn-ghost sm" id="btn-csv-salud">⬇️ CSV</button>
+          <button class="btn btn-ghost sm" onclick="window.print()">🖨️ Imprimir</button>
+        </div>
+        <div id="salud" class="lista"></div>
+      </div>
+
+      <!-- Talleres -->
+      <div class="tab" data-panel="talleres" hidden>
+        <div class="filters">
+          <p class="muted small grow">Inscritos por taller (solo jóvenes que confirmaron que van).</p>
+          <button class="btn btn-ghost sm" id="btn-csv-talleres">⬇️ CSV</button>
+        </div>
+        <div id="talleres" class="talleres-grid"></div>
+      </div>
+
+      <!-- Líderes -->
+      <div class="tab" data-panel="lideres" hidden>
+        <div class="card pad">
+          <h2>Agregar o cambiar líder</h2>
+          <form id="f-lider" class="grid2" novalidate>
+            <label>Correo <input name="correo" type="email" required></label>
+            <label>Nombre <input name="nombre"></label>
+            <label>Puede ver
+              <select name="unidad" id="sel-unidad"></select>
+            </label>
+            <label class="check inline"><input type="checkbox" name="admin"> <span>Administrador (puede gestionar líderes)</span></label>
+            <div class="span2"><button class="btn btn-glow" type="submit">Guardar líder</button></div>
+          </form>
+          <p class="hint">La persona luego entra a esta página y crea su cuenta con ese mismo correo (o usa la que ya tiene).</p>
+        </div>
+        <div id="lista-lideres" class="lista"></div>
+      </div>
+    </section>
+
+    <div id="cargando" class="cargando"><span class="spinner light"></span> Cargando…</div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="js/config.js"></script>
+  <script src="js/lideres.js"></script>
+</body>
+</html>

@@ -22,6 +22,22 @@ Todo se guarda en Supabase, en el proyecto **Administrative - Church**:
 
 Los datos personales **no están en este repositorio** (es público). La página solo puede usar funciones que verifican nombre + teléfono; nadie puede listar a los jóvenes ni ver los archivos subidos desde la web.
 
+## Panel de líderes (`lideres.html`)
+
+Página privada para líderes: `…/lideres.html` (no aparece enlazada en la página de los jóvenes).
+
+- **Resumen**: cuántos van, no van o no han respondido, permisos subidos y tabla por barrio.
+- **Jóvenes**: buscar por nombre, tutor o teléfono; filtrar por barrio, estado y permisos; ver todos los datos, llamar al tutor con un toque y abrir los permisos subidos. Exportar a Excel (CSV).
+- **Salud**: hoja de alergias, medicamentos y condiciones, para imprimir.
+- **Talleres**: inscritos por taller y bloque, con lista de nombres.
+- **Líderes** (solo administradores): dar o quitar acceso. Cada líder puede ver toda la estaca o solo su barrio.
+
+El acceso se controla en la tabla `campamento_lideres` (correo, barrio, admin). Es independiente de los roles del otro sitio. El líder entra con correo y contraseña (o crea su cuenta con el correo autorizado).
+
+Requisitos en Supabase → Authentication:
+- **Sign In / Providers → Email → “Confirm email” activado** (así nadie puede crear una cuenta con el correo de otro líder).
+- **URL Configuration → Redirect URLs**: agregar `https://josevasquez096-spec.github.io/Campamento-Estaca/**` para que los enlaces de confirmación y de “olvidé mi contraseña” regresen al panel.
+
 ## Publicar
 
 Es un sitio estático (HTML, CSS y JS sin dependencias). Con GitHub Pages: *Settings → Pages → Deploy from a branch*, elegir la rama y la carpeta `/ (root)`.
