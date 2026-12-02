@@ -13,5 +13,8 @@ window.CAMPAMENTO_CONFIG = {
   // Si tienen el formulario de autorización de uso de imagen en PDF, pongan aquí su ruta o enlace.
   formularioImagen: "",
 
+  // Cuenta compartida del panel de líderes (la clave NO va aquí)
+  lideresCorreo: "lideres@campamento-estaca.local",
+
   barrios: ["La Fe", "Cristo Rey", "Los Arroyos", "Piantini", "Bella Vista", "Quisqueya", "La Paz"],
 };

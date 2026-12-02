@@ -24,19 +24,23 @@ Los datos personales **no están en este repositorio** (es público). La página
 
 ## Panel de líderes (`lideres.html`)
 
-Página privada para líderes: `…/lideres.html` (no aparece enlazada en la página de los jóvenes).
+Página privada para líderes: `…/lideres.html` (no aparece enlazada en la página de los jóvenes). **Todos los líderes entran con la misma clave.**
 
 - **Resumen**: cuántos van, no van o no han respondido, permisos subidos y tabla por barrio.
 - **Jóvenes**: buscar por nombre, tutor o teléfono; filtrar por barrio, estado y permisos; ver todos los datos, llamar al tutor con un toque y abrir los permisos subidos. Exportar a Excel (CSV).
 - **Salud**: hoja de alergias, medicamentos y condiciones, para imprimir.
 - **Talleres**: inscritos por taller y bloque, con lista de nombres.
-- **Líderes** (solo administradores): dar o quitar acceso. Cada líder puede ver toda la estaca o solo su barrio.
 
-El acceso se controla en la tabla `campamento_lideres` (correo, barrio, admin). Es independiente de los roles del otro sitio. El líder entra con correo y contraseña (o crea su cuenta con el correo autorizado).
+La clave es la contraseña de una cuenta compartida de Supabase Auth (`lideres@campamento-estaca.local`, configurada en `js/config.js`). La clave no está en el código. Supabase limita los intentos fallidos.
 
-Requisitos en Supabase → Authentication:
-- **Sign In / Providers → Email → “Confirm email” activado** (así nadie puede crear una cuenta con el correo de otro líder).
-- **URL Configuration → Redirect URLs**: agregar `https://josevasquez096-spec.github.io/Campamento-Estaca/**` para que los enlaces de confirmación y de “olvidé mi contraseña” regresen al panel.
+**Cambiar la clave** (por ejemplo, después del campamento): en Supabase → SQL Editor, ejecutar:
+
+```sql
+update auth.users set encrypted_password = extensions.crypt('NUEVA-CLAVE', extensions.gen_salt('bf'))
+where email = 'lideres@campamento-estaca.local';
+```
+
+Para además cerrar la sesión en los teléfonos que ya habían entrado, borrar en `auth.refresh_tokens` las filas de esa cuenta (las sesiones abiertas duran como máximo una hora más).
 
 ## Publicar
 

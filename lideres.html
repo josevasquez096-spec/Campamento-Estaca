@@ -19,7 +19,6 @@
   <header class="top">
     <a class="brand" href="./">🧭 <span>Panel de Líderes</span></a>
     <div id="who" class="who" hidden>
-      <span id="who-name"></span>
       <button class="btn btn-ghost sm" id="btn-salir">Salir</button>
     </div>
   </header>
@@ -29,50 +28,15 @@
     <section id="acceso" class="auth" hidden>
       <div class="card auth-card">
         <h1>🔐 Panel de líderes</h1>
-        <p class="muted">Campamento de Jóvenes 2027 · Estaca Central. Entra con la cuenta (correo y contraseña) que te dio acceso el administrador.</p>
+        <p class="muted">Campamento de Jóvenes 2027 · Estaca Central. Escribe la clave de líderes para ver las confirmaciones.</p>
 
         <form id="f-entrar" class="stack" novalidate>
-          <label>Correo <input name="email" type="email" autocomplete="email" required></label>
-          <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+          <label>Clave de líderes <input name="password" type="password" autocomplete="current-password" required autofocus></label>
           <button class="btn btn-glow" type="submit">Entrar</button>
-          <div class="row between">
-            <button type="button" class="linkbtn" data-vista="crear">¿No tienes cuenta? Créala</button>
-            <button type="button" class="linkbtn" data-vista="olvido">Olvidé mi contraseña</button>
-          </div>
-        </form>
-
-        <form id="f-crear" class="stack" novalidate hidden>
-          <p class="hint">Usa el mismo correo que te autorizó el administrador. Te llegará un correo para confirmarlo.</p>
-          <label>Correo <input name="email" type="email" autocomplete="email" required></label>
-          <label>Contraseña (mínimo 8 caracteres) <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-          <button class="btn btn-glow" type="submit">Crear cuenta</button>
-          <button type="button" class="linkbtn" data-vista="entrar">← Ya tengo cuenta</button>
-        </form>
-
-        <form id="f-olvido" class="stack" novalidate hidden>
-          <p class="hint">Te enviaremos un enlace para crear una contraseña nueva.</p>
-          <label>Correo <input name="email" type="email" autocomplete="email" required></label>
-          <button class="btn btn-glow" type="submit">Enviar enlace</button>
-          <button type="button" class="linkbtn" data-vista="entrar">← Volver</button>
-        </form>
-
-        <form id="f-nueva" class="stack" novalidate hidden>
-          <p class="hint">Escribe tu nueva contraseña.</p>
-          <label>Nueva contraseña <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-          <button class="btn btn-glow" type="submit">Guardar contraseña</button>
+          <p class="hint">La clave es la misma para todos los líderes. Pídesela al coordinador del campamento.</p>
         </form>
 
         <div id="auth-msg" class="auth-msg" role="status" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <!-- SIN ACCESO -->
-    <section id="sin-acceso" class="auth" hidden>
-      <div class="card auth-card">
-        <h1>🙈 Sin acceso todavía</h1>
-        <p>Entraste como <b id="sa-correo"></b>, pero este correo no está autorizado para ver el panel del campamento.</p>
-        <p class="muted">Pide a un administrador del campamento que te agregue en la pestaña “Líderes”.</p>
-        <button class="btn btn-ghost" data-salir>Salir</button>
       </div>
     </section>
 
@@ -91,7 +55,6 @@
         <button role="tab" data-tab="jovenes">👥 Jóvenes</button>
         <button role="tab" data-tab="salud">🩺 Salud</button>
         <button role="tab" data-tab="talleres">🎯 Talleres</button>
-        <button role="tab" data-tab="lideres" id="tab-lideres" hidden>🔑 Líderes</button>
       </nav>
 
       <!-- Resumen -->
@@ -144,23 +107,6 @@
         <div id="talleres" class="talleres-grid"></div>
       </div>
 
-      <!-- Líderes -->
-      <div class="tab" data-panel="lideres" hidden>
-        <div class="card pad">
-          <h2>Agregar o cambiar líder</h2>
-          <form id="f-lider" class="grid2" novalidate>
-            <label>Correo <input name="correo" type="email" required></label>
-            <label>Nombre <input name="nombre"></label>
-            <label>Puede ver
-              <select name="unidad" id="sel-unidad"></select>
-            </label>
-            <label class="check inline"><input type="checkbox" name="admin"> <span>Administrador (puede gestionar líderes)</span></label>
-            <div class="span2"><button class="btn btn-glow" type="submit">Guardar líder</button></div>
-          </form>
-          <p class="hint">La persona luego entra a esta página y crea su cuenta con ese mismo correo (o usa la que ya tiene).</p>
-        </div>
-        <div id="lista-lideres" class="lista"></div>
-      </div>
     </section>
 
     <div id="cargando" class="cargando"><span class="spinner light"></span> Cargando…</div>

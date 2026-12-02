@@ -6,7 +6,6 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const NADA = /^(ninguna?s?|no|n\/?a|nada|no tengo|a nada|-|\.)$/i;
   const tiene = (v) => !!(v && String(v).trim() && !NADA.test(String(v).trim()));
-  const AQUI = location.origin + location.pathname;
   const CLAVE = "campamento-lider-sesion";
 
   let sesion = null;     // { access_token, refresh_token, expires_at, email }
@@ -23,8 +22,8 @@
     toastT = setTimeout(() => (t.className = "toast"), err ? 6000 : 3000);
   }
   function mostrar(id) {
-    ["acceso", "sin-acceso", "panel", "cargando"].forEach((s) => ($("#" + s).hidden = s !== id));
-    $("#who").hidden = !(id === "panel" || id === "sin-acceso");
+    ["acceso", "panel", "cargando"].forEach((s) => ($("#" + s).hidden = s !== id));
+    $("#who").hidden = id !== "panel";
   }
   const guardarSesion = () => { try { sesion ? localStorage.setItem(CLAVE, JSON.stringify(sesion)) : localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } };
 
@@ -41,9 +40,7 @@
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
       const m = d.error_description || d.msg || d.message || d.error || "Error";
-      if (/invalid login|invalid_grant|invalid credentials/i.test(m)) throw new Error("Correo o contraseña incorrectos.");
-      if (/not confirmed/i.test(m)) throw new Error("Primero confirma tu correo con el enlace que te enviamos.");
-      if (/already registered|already exists/i.test(m)) throw new Error("Ese correo ya tiene cuenta. Entra o usa “Olvidé mi contraseña”.");
+      if (/invalid login|invalid_grant|invalid credentials/i.test(m)) throw new Error("Clave incorrecta.");
       if (/rate limit|security purposes/i.test(m)) throw new Error("Demasiados intentos. Espera un minuto.");
       throw new Error(m);
     }
@@ -86,18 +83,12 @@
     sesion = null; yo = null; datos = { jovenes: [], talleres: [] };
     guardarSesion();
     if (t) fetch(`${C.supabaseUrl}/auth/v1/logout`, { method: "POST", headers: { apikey: C.supabaseKey, Authorization: `Bearer ${t}` } }).catch(() => {});
-    vista("entrar");
+    msg("");
     mostrar("acceso");
   }
   $("#btn-salir").addEventListener("click", salir);
-  $$("[data-salir]").forEach((b) => b.addEventListener("click", salir));
 
-  function vista(v) {
-    ["entrar", "crear", "olvido", "nueva"].forEach((k) => ($("#f-" + k).hidden = k !== v));
-    msg("");
-  }
   function msg(t, tipo = "") { const m = $("#auth-msg"); m.textContent = t; m.className = "auth-msg " + tipo; }
-  $$("[data-vista]").forEach((b) => b.addEventListener("click", () => vista(b.dataset.vista)));
 
   async function enviando(form, fn) {
     const btn = $("button[type=submit]", form);
@@ -109,53 +100,19 @@
     e.preventDefault();
     const f = e.target;
     enviando(f, async () => {
-      tomarSesion(await auth("token?grant_type=password", { email: f.email.value.trim(), password: f.password.value }));
+      tomarSesion(await auth("token?grant_type=password", { email: C.lideresCorreo, password: f.password.value }));
       f.password.value = "";
       await iniciar();
     });
   });
-  $("#f-crear").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const f = e.target;
-    if (f.password.value.length < 8) return msg("La contraseña debe tener al menos 8 caracteres.", "err");
-    enviando(f, async () => {
-      const d = await auth(`signup?redirect_to=${encodeURIComponent(AQUI)}`, { email: f.email.value.trim(), password: f.password.value });
-      f.password.value = "";
-      if (d.access_token) { tomarSesion(d); await iniciar(); }
-      else { vista("entrar"); msg("¡Listo! Revisa tu correo y toca el enlace para confirmarlo. Luego entra aquí.", "ok"); }
-    });
-  });
-  $("#f-olvido").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const f = e.target;
-    enviando(f, async () => {
-      await auth(`recover?redirect_to=${encodeURIComponent(AQUI)}`, { email: f.email.value.trim() });
-      vista("entrar");
-      msg("Si el correo tiene cuenta, te llegará un enlace para crear una contraseña nueva.", "ok");
-    });
-  });
-  $("#f-nueva").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const f = e.target;
-    if (f.password.value.length < 8) return msg("La contraseña debe tener al menos 8 caracteres.", "err");
-    enviando(f, async () => {
-      await auth("user", { password: f.password.value }, "PUT", await token());
-      f.password.value = "";
-      toast("Contraseña guardada ✅");
-      await iniciar();
-    });
-  });
-
   // ---------------- Carga del panel ----------------
   async function iniciar() {
     mostrar("cargando");
     try {
       yo = await rpc("campamento_yo");
-      $("#who-name").textContent = sesion.email;
-      if (!yo) { $("#sa-correo").textContent = sesion.email; mostrar("sin-acceso"); return; }
+      if (!yo) { sesion = null; guardarSesion(); mostrar("acceso"); msg("Esta cuenta ya no tiene acceso al panel.", "err"); return; }
       await cargar();
       $("#scope").textContent = yo.barrio ? yo.barrio : "Toda la estaca";
-      $("#tab-lideres").hidden = !yo.admin;
       mostrar("panel");
     } catch (e) {
       if (sesion) { toast(e.message, true); mostrar("acceso"); } // si salir() ya cerró sesión, ya está en acceso
@@ -377,68 +334,10 @@
   $$(".tabs [data-tab]").forEach((b) => b.addEventListener("click", () => {
     $$(".tabs [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
     $$(".tab").forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
-    if (b.dataset.tab === "lideres") cargarLideres();
   }));
 
-  // ---------------- Gestión de líderes ----------------
-  let unidades = [];
-  function pintarLideres(r) {
-    unidades = r.unidades || [];
-    const sel = $("#sel-unidad");
-    const prev = sel.value;
-    sel.innerHTML = `<option value="">Toda la estaca</option>` + unidades.filter((u) => u.id !== "estaca").map((u) => `<option value="${esc(u.id)}">Solo ${esc(u.nombre)}</option>`).join("");
-    sel.value = prev;
-    const nombreU = (id) => (!id || id === "estaca" ? "Toda la estaca" : (unidades.find((u) => u.id === id) || {}).nombre || id);
-    $("#lista-lideres").innerHTML = r.lideres.map((l) => `<div class="lider-row">
-      <div class="info"><b>${esc(l.nombre || l.correo)}</b><span class="muted small">${esc(l.correo)} · ${esc(nombreU(l.unidad_id))}</span></div>
-      <div class="chips">${l.admin ? `<span class="chip ok">Admin</span>` : ""}${l.tiene_cuenta ? `<span class="chip si">Cuenta activa</span>` : `<span class="chip sin">Aún sin cuenta</span>`}
-        ${l.correo !== yo.correo ? `<button class="btn btn-ghost sm" data-editar="${esc(l.correo)}">Editar</button><button class="btn btn-ghost sm" data-quitar="${esc(l.correo)}">Quitar</button>` : `<span class="chip">Tú</span>`}</div>
-    </div>`).join("");
-    $$("[data-quitar]").forEach((b) => b.addEventListener("click", async () => {
-      if (!confirm(`¿Quitar el acceso de ${b.dataset.quitar}?`)) return;
-      try { pintarLideres(await rpc("campamento_lideres_admin", { p_accion: "quitar", p_correo: b.dataset.quitar })); toast("Acceso quitado"); }
-      catch (e) { toast(e.message, true); }
-    }));
-    $$("[data-editar]").forEach((b) => b.addEventListener("click", () => {
-      const l = r.lideres.find((x) => x.correo === b.dataset.editar);
-      const f = $("#f-lider");
-      f.correo.value = l.correo; f.nombre.value = l.nombre || ""; f.unidad.value = l.unidad_id && l.unidad_id !== "estaca" ? l.unidad_id : ""; f.admin.checked = l.admin;
-      f.scrollIntoView({ behavior: "smooth", block: "center" });
-    }));
-  }
-  async function cargarLideres() {
-    try { pintarLideres(await rpc("campamento_lideres_admin", { p_accion: "listar" })); } catch (e) { toast(e.message, true); }
-  }
-  $("#f-lider").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.target;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo.value.trim())) return toast("Escribe un correo válido.", true);
-    try {
-      pintarLideres(await rpc("campamento_lideres_admin", { p_accion: "agregar", p_correo: f.correo.value, p_nombre: f.nombre.value, p_unidad: f.unidad.value || null, p_admin: f.admin.checked }));
-      toast("Líder guardado ✅");
-      f.reset();
-    } catch (err) { toast(err.message, true); }
-  });
-
   // ---------------- Arranque ----------------
-  (async () => {
-    // Regreso desde un enlace de correo (confirmación o recuperación)
-    const h = new URLSearchParams(location.hash.slice(1));
-    if (h.get("error_description")) {
-      history.replaceState(null, "", AQUI);
-      mostrar("acceso"); vista("entrar");
-      return msg(h.get("error_description").replace(/\+/g, " "), "err");
-    }
-    if (h.get("access_token")) {
-      tomarSesion({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: h.get("expires_in") });
-      history.replaceState(null, "", AQUI);
-      try { const u = await auth("user", null, "GET", sesion.access_token); sesion.email = u.email; guardarSesion(); } catch { /* seguimos */ }
-      if (h.get("type") === "recovery") { mostrar("acceso"); return vista("nueva"); }
-      return iniciar();
-    }
-    try { sesion = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch { sesion = null; }
-    if (sesion) return iniciar();
-    vista("entrar");
-    mostrar("acceso");
-  })();
+  try { sesion = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch { sesion = null; }
+  if (sesion) iniciar();
+  else mostrar("acceso");
 })();
