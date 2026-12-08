@@ -5,19 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Panel de Líderes · Campamento 2027</title>
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#120b2e">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
+  <meta name="theme-color" content="#1e3a5f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%231e3a5f%22/><text x=%2250%22 y=%2268%22 font-size=%2250%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22>EC</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/lideres.css">
 </head>
 <body class="panel">
-  <div class="sky" aria-hidden="true"><div class="stars"></div><div class="glow g1"></div><div class="glow g2"></div></div>
 
   <header class="top">
-    <a class="brand" href="./">🧭 <span>Panel de Líderes</span></a>
+    <a class="brand" href="./"><span class="brand-mark">EC</span><span>Panel de Líderes <small>· Estaca Central</small></span></a>
     <div id="who" class="who" hidden>
       <button class="btn btn-ghost sm" id="btn-salir">Salir</button>
     </div>
@@ -27,8 +25,8 @@
     <!-- ACCESO -->
     <section id="acceso" class="auth" hidden>
       <div class="card auth-card">
-        <h1>🔐 Panel de líderes</h1>
-        <p class="muted">Campamento de Jóvenes 2027 · Estaca Central. Escribe la clave de líderes para ver las confirmaciones.</p>
+        <h1>Acceso de líderes</h1>
+        <p class="muted">Campamento de Jóvenes 2027 · Estaca Central. Ingresa la clave de líderes para ver las confirmaciones.</p>
 
         <form id="f-entrar" class="stack" novalidate>
           <label>Clave de líderes <input name="password" type="password" autocomplete="current-password" required autofocus></label>
@@ -44,24 +42,24 @@
     <section id="panel" hidden>
       <div class="panel-head">
         <div>
-          <h1>Campamento 2027 <span class="scope" id="scope"></span></h1>
+          <h1>Campamento de Jóvenes 2027 <span class="scope" id="scope"></span></h1>
           <p class="muted" id="actualizado"></p>
         </div>
-        <button class="btn btn-ghost sm" id="btn-recargar">🔄 Actualizar</button>
+        <button class="btn btn-ghost sm" id="btn-recargar">Actualizar datos</button>
       </div>
 
       <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="resumen" aria-selected="true">📊 Resumen</button>
-        <button role="tab" data-tab="jovenes">👥 Jóvenes</button>
-        <button role="tab" data-tab="salud">🩺 Salud</button>
-        <button role="tab" data-tab="talleres">🎯 Talleres</button>
+        <button role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
+        <button role="tab" data-tab="jovenes">Jóvenes</button>
+        <button role="tab" data-tab="salud">Salud</button>
+        <button role="tab" data-tab="talleres">Talleres</button>
       </nav>
 
       <!-- Resumen -->
       <div class="tab" data-panel="resumen">
         <div class="kpis" id="kpis"></div>
         <div class="card pad">
-          <h2>Por barrio</h2>
+          <h2>Resumen por barrio</h2>
           <div class="table-scroll"><table class="tbl" id="tbl-barrios"></table></div>
         </div>
       </div>
@@ -69,20 +67,20 @@
       <!-- Jóvenes -->
       <div class="tab" data-panel="jovenes" hidden>
         <div class="filters">
-          <input id="q" type="search" placeholder="🔍 Buscar nombre, tutor o teléfono">
+          <input id="q" type="search" placeholder="Buscar nombre, tutor o teléfono">
           <select id="f-barrio"></select>
           <select id="f-estado">
             <option value="">Todos los estados</option>
-            <option value="si">✅ Van</option>
-            <option value="no">❌ No van</option>
-            <option value="sin">⏳ Sin responder (del campamento pasado)</option>
+            <option value="si">Van</option>
+            <option value="no">No van</option>
+            <option value="sin">Sin responder (del campamento pasado)</option>
           </select>
           <select id="f-docs">
             <option value="">Permisos: todos</option>
             <option value="faltan">Les falta algún permiso</option>
             <option value="completos">Permisos completos</option>
           </select>
-          <button class="btn btn-ghost sm" id="btn-csv">⬇️ Excel (CSV)</button>
+          <button class="btn btn-ghost sm" id="btn-csv">Exportar CSV</button>
         </div>
         <p class="muted small" id="conteo"></p>
         <div id="lista" class="lista"></div>
@@ -92,8 +90,8 @@
       <div class="tab" data-panel="salud" hidden>
         <div class="filters">
           <p class="muted small grow">Jóvenes que van (o no han respondido) con alergias, medicamentos, dieta o condiciones.</p>
-          <button class="btn btn-ghost sm" id="btn-csv-salud">⬇️ CSV</button>
-          <button class="btn btn-ghost sm" onclick="window.print()">🖨️ Imprimir</button>
+          <button class="btn btn-ghost sm" id="btn-csv-salud">Exportar CSV</button>
+          <button class="btn btn-ghost sm" onclick="window.print()">Imprimir</button>
         </div>
         <div id="salud" class="lista"></div>
       </div>
@@ -102,7 +100,7 @@
       <div class="tab" data-panel="talleres" hidden>
         <div class="filters">
           <p class="muted small grow">Anotados por taller (solo jóvenes que confirmaron que van a este campamento).</p>
-          <button class="btn btn-ghost sm" id="btn-csv-talleres">⬇️ CSV</button>
+          <button class="btn btn-ghost sm" id="btn-csv-talleres">Exportar CSV</button>
         </div>
         <div id="talleres" class="talleres-grid"></div>
       </div>

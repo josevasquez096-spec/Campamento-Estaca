@@ -136,7 +136,7 @@
   const alergias = (j) => (j.confirmacion && j.confirmacion.alergias != null ? j.confirmacion.alergias : j.alergias);
   const medicamentos = (j) => (j.confirmacion && j.confirmacion.medicamentos != null ? j.confirmacion.medicamentos : j.medicamentos);
   const barrioDe = (j) => j.barrio || (j.barrio_original ? `Sin barrio (${j.barrio_original})` : "Sin barrio");
-  const nombreTaller = (id) => { const t = datos.talleres.find((x) => x.id === id); return t ? `${t.emoji} ${t.nombre}` : ""; };
+  const nombreTaller = (id) => { const t = datos.talleres.find((x) => x.id === id); return t ? t.nombre : ""; };
   const telLink = (t) => { const d = String(t || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `<a class="tel" href="tel:+1${d}">${esc(t)}</a>` : esc(t || "—"); };
   const tieneSalud = (j) => tiene(alergias(j)) || tiene(medicamentos(j)) || (j.confirmacion && (tiene(j.confirmacion.dieta_especial) || tiene(j.confirmacion.condiciones) || tiene(j.confirmacion.otras_necesidades)));
 
@@ -146,16 +146,19 @@
   function pintarResumen() {
     const J = datos.jovenes;
     const van = J.filter((j) => estado(j) === "si");
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    const nNo = J.filter((j) => estado(j) === "no").length, nSin = J.filter((j) => estado(j) === "sin").length;
+    const conMed = van.filter((j) => nMed(j)).length, conImg = van.filter((j) => nImg(j)).length;
     const k = [
-      ["En la lista", J.length, `${J.filter((j) => j.fuente !== "web").length} del campamento pasado · ${J.filter((j) => j.fuente === "web").length} nuevos`, "var(--cyan)"],
-      ["Van ✅", van.length, J.length ? `${Math.round((van.length / J.length) * 100)}% del total` : "", "var(--lime)"],
-      ["No van ❌", J.filter((j) => estado(j) === "no").length, "", "var(--pink)"],
-      ["Sin responder ⏳", J.filter((j) => estado(j) === "sin").length, "del campamento pasado, aún no confirman", "var(--muted)"],
-      ["Permiso médico", van.filter((j) => nMed(j)).length, `de ${van.length} que van`, "var(--yellow)"],
-      ["Autorización imagen", van.filter((j) => nImg(j)).length, `de ${van.length} que van`, "var(--orange)"],
-      ["Toman medicamentos 💊", van.filter((j) => tiene(medicamentos(j))).length, "de los que van", "var(--red-soft)"],
+      ["En la lista", J.length, `${J.filter((j) => j.fuente !== "web").length} del campamento pasado · ${J.filter((j) => j.fuente === "web").length} nuevos`, "var(--brand)"],
+      ["Confirmados (van)", van.length, `${pct(van.length, J.length)}% de la lista`, "var(--ok)", pct(van.length, J.length)],
+      ["No van", nNo, `${pct(nNo, J.length)}% de la lista`, "var(--bad)"],
+      ["Sin responder", nSin, "del campamento pasado, aún no confirman", "var(--line-2)"],
+      ["Permiso médico", `${conMed} / ${van.length}`, van.length - conMed ? `Faltan ${van.length - conMed} de los que van` : "Completo", conMed === van.length ? "var(--ok)" : "var(--warn)", pct(conMed, van.length)],
+      ["Autorización de imagen", `${conImg} / ${van.length}`, van.length - conImg ? `Faltan ${van.length - conImg} de los que van` : "Completo", conImg === van.length ? "var(--ok)" : "var(--warn)", pct(conImg, van.length)],
+      ["Toman medicamentos", van.filter((j) => tiene(medicamentos(j))).length, "de los que van · ver pestaña Salud", "var(--bad)"],
     ];
-    $("#kpis").innerHTML = k.map(([t, n, s, c]) => `<div class="kpi" style="--c:${c}"><span>${t}</span><b>${n}</b>${s ? `<small>${s}</small>` : ""}</div>`).join("");
+    $("#kpis").innerHTML = k.map(([t, n, s, c, m]) => `<div class="kpi" style="--c:${c}"><span>${t}</span><b>${n}</b>${s ? `<small>${s}</small>` : ""}${m != null ? `<div class="meter"><i style="width:${m}%"></i></div>` : ""}</div>`).join("");
 
     const grupos = {};
     J.forEach((j) => { const b = j.barrio || "Sin barrio"; (grupos[b] = grupos[b] || []).push(j); });
@@ -167,7 +170,7 @@
       return `<tr class="${cls}"><td>${esc(nombre)}</td><td class="n">${L.length}</td><td><span class="minibar"><i style="width:${pct}%"></i></span>${v.length}</td>
         <td class="n">${L.filter((j) => estado(j) === "no").length}</td><td class="n">${L.filter((j) => estado(j) === "sin").length}</td><td class="n">${comp} / ${v.length}</td></tr>`;
     };
-    $("#tbl-barrios").innerHTML = `<thead><tr><th>Barrio</th><th>En la lista</th><th>Van</th><th>No van</th><th>Sin resp.</th><th>Permisos completos</th></tr></thead>
+    $("#tbl-barrios").innerHTML = `<thead><tr><th>Barrio</th><th class="n">En la lista</th><th>Van</th><th class="n">No van</th><th class="n">Sin responder</th><th class="n">Permisos completos</th></tr></thead>
       <tbody>${orden.map((b) => fila(b, grupos[b])).join("")}${orden.length > 1 ? fila("Total", J, "total") : ""}</tbody>`;
   }
 
@@ -203,19 +206,19 @@
 
   function chips(j) {
     const e = estado(j);
-    const c = [`<span class="chip ${e}">${{ si: "✅ Va", no: "❌ No va", sin: "⏳ Sin responder" }[e]}</span>`];
+    const c = [`<span class="chip ${e}">${{ si: "Va", no: "No va", sin: "Sin responder" }[e]}</span>`];
     if (e === "si") {
-      c.push(nMed(j) ? `<span class="chip ok">🩺 Médico</span>` : `<span class="chip falta">🩺 Falta médico</span>`);
-      c.push(nImg(j) ? `<span class="chip ok">📸 Imagen</span>` : `<span class="chip falta">📸 Falta imagen</span>`);
+      c.push(nMed(j) ? `<span class="chip ok">Permiso médico</span>` : `<span class="chip falta">Falta permiso médico</span>`);
+      c.push(nImg(j) ? `<span class="chip ok">Aut. imagen</span>` : `<span class="chip falta">Falta aut. imagen</span>`);
     }
-    if (tiene(medicamentos(j))) c.push(`<span class="chip med">💊</span>`);
+    if (tiene(medicamentos(j))) c.push(`<span class="chip med">Medicamentos</span>`);
     return c.join("");
   }
   const dl = (pares) => `<dl>${pares.filter(([, v]) => v !== undefined).map(([k, v]) => `<dt>${k}</dt><dd>${v || "—"}</dd>`).join("")}</dl>`;
   function detalle(j) {
     const c = j.confirmacion || {};
-    const archivos = (tipo, etiqueta) => (c[tipo] || []).map((p, i) => `<button type="button" data-ruta="${esc(p)}">${etiqueta} ${i + 1} ↗</button>`).join("");
-    const arch = archivos("permiso_medico", "🩺 Médico") + archivos("autorizacion_imagen", "📸 Imagen");
+    const archivos = (tipo, etiqueta) => (c[tipo] || []).map((p, i) => `<button type="button" data-ruta="${esc(p)}">${etiqueta}${(c[tipo] || []).length > 1 ? ` (${i + 1})` : ""} ↗</button>`).join("");
+    const arch = archivos("permiso_medico", "Permiso médico") + archivos("autorizacion_imagen", "Autorización imagen");
     return `<div class="detalle">
       <div><h4>Datos</h4>${dl([
         ["Edad", j.edad ? esc(j.edad) + (j.confirmacion ? "" : " (en 2026)") : "—"], ["Género", esc(j.genero)], ["Barrio", esc(barrioDe(j))], ["Nacimiento", esc(j.fecha_nacimiento)],
@@ -232,12 +235,12 @@
         ["Dieta", esc(c.dieta_especial)], ["Condiciones", esc(c.condiciones)], ["Otras", esc(c.otras_necesidades)],
       ])}</div></div>
       <div><h4>Campamento</h4>${dl([
-        ["Asistencia", { si: "✅ Va", no: `❌ No va${c.motivo_no_asiste ? ` (${esc(c.motivo_no_asiste)})` : ""}`, sin: "⏳ Sin responder" }[estado(j)]],
+        ["Asistencia", { si: "Va", no: `No va${c.motivo_no_asiste ? ` (${esc(c.motivo_no_asiste)})` : ""}`, sin: "Sin responder" }[estado(j)]],
         ["Taller 9:00", esc(nombreTaller(c.taller_bloque1))], ["Taller 10:00", esc(nombreTaller(c.taller_bloque2))],
         ["Normas", c.acepta_normas ? "Aceptadas" : "—"], ["Comentarios", esc(c.comentarios)],
         ["Respondió", c.actualizado ? esc(new Date(c.actualizado).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })) : "—"],
       ])}
-      <h4 style="margin-top:10px">Permisos subidos</h4><p class="muted small" style="margin:0 0 6px">Verifica que tengan la firma del padre, madre o tutor.</p><div class="archivos">${arch || '<span class="muted small">Ninguno todavía</span>'}</div></div>
+      <h4 style="margin-top:16px">Permisos subidos</h4><p class="muted small" style="margin:0 0 6px">Verifica que tengan la firma del padre, madre o tutor.</p><div class="archivos">${arch || '<span class="muted small">Ninguno todavía</span>'}</div></div>
     </div>`;
   }
   function tarjeta(j, abierta = false) {
@@ -245,7 +248,7 @@
     const t = [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).join(" · ");
     return `<details class="joven"${abierta ? " open" : ""}><summary>
       <span class="nm">${esc(j.nombres)} ${esc(j.apellidos)}</span><span class="chips">${chips(j)}</span>
-      <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años${j.confirmacion ? "" : " (en 2026)"}</span>` : ""}${j.fuente === "web" ? `<span>🆕 Nuevo</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
+      <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años${j.confirmacion ? "" : " (en 2026)"}</span>` : ""}${j.fuente === "web" ? `<span>Nuevo registro</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
     </summary>${detalle(j)}</details>`;
   }
   function pintarLista() {
@@ -268,11 +271,11 @@
       const bloque = (b) => {
         const L = van.filter((j) => j.confirmacion[`taller_bloque${b}`] === t.id).sort((a, z) => a.nombres.localeCompare(z.nombres));
         const total = t[`bloque${b}`];
-        return `<div class="bloque-row"><b>Bloque ${b} · ${b === 1 ? "9:00" : "10:00"} — ${total} / ${t.cupo}${yo && yo.barrio ? ` (de tu barrio: ${L.length})` : ""}</b>
-          <div class="bar"><i style="width:${Math.min(100, (total / t.cupo) * 100)}%"></i></div>
+        return `<div class="bloque-row"><div class="row"><b>Bloque ${b} · ${b === 1 ? "9:00 a. m." : "10:00 a. m."}</b><span><strong>${total}</strong> / ${t.cupo} cupos${yo && yo.barrio ? ` · de tu barrio: ${L.length}` : ""}</span></div>
+          <div class="bar${total >= t.cupo ? " lleno" : ""}"><i style="width:${Math.min(100, (total / t.cupo) * 100)}%"></i></div>
           ${L.length ? `<details><summary>Ver ${L.length} nombre${L.length > 1 ? "s" : ""}</summary><ol>${L.map((j) => `<li>${esc(j.nombres)} ${esc(j.apellidos)} <span class="small">· ${esc(j.barrio || "")}</span></li>`).join("")}</ol></details>` : ""}</div>`;
       };
-      return `<div class="tcard"><h3>${esc(t.emoji)} ${esc(t.nombre)}</h3>${bloque(1)}${bloque(2)}</div>`;
+      return `<div class="tcard"><h3>${esc(t.nombre)}</h3>${bloque(1)}${bloque(2)}</div>`;
     }).join("");
   }
 
@@ -312,7 +315,7 @@
   const filaCompleta = (j) => {
     const c = j.confirmacion || {};
     return [j.nombres, j.apellidos, j.edad, j.genero, barrioDe(j), { si: "Va", no: "No va", sin: "Sin responder" }[estado(j)], c.motivo_no_asiste,
-      nombreTaller(c.taller_bloque1).replace(/^\S+\s/, ""), nombreTaller(c.taller_bloque2).replace(/^\S+\s/, ""),
+      nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2),
       nMed(j) ? "Sí" : "No", nImg(j) ? "Sí" : "No", alergias(j), medicamentos(j), c.autoadministra == null ? "" : c.autoadministra ? "Sí" : "No",
       c.dieta_especial, c.condiciones, c.otras_necesidades, j.tutor, j.telefono1, j.telefono2, c.telefono_joven, c.correo,
       c.contacto_emergencia, c.tel_emergencia, c.acepta_normas ? "Sí" : "", c.comentarios, c.actualizado ? new Date(c.actualizado).toLocaleString("es-DO") : ""];
