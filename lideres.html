@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lideres.css?v=2026120801">
+  <link rel="stylesheet" href="css/lideres.css?v=2026120901">
 </head>
 <body class="panel">
 
@@ -53,10 +53,12 @@
         <button role="tab" data-tab="jovenes">Jóvenes</button>
         <button role="tab" data-tab="salud">Salud</button>
         <button role="tab" data-tab="talleres">Talleres</button>
+        <button role="tab" data-tab="duplicados">Duplicados<span class="count" id="n-dup"></span></button>
       </nav>
 
       <!-- Resumen -->
       <div class="tab" data-panel="resumen">
+        <button type="button" class="aviso" id="aviso-dup" hidden></button>
         <div class="kpis" id="kpis"></div>
         <div class="card pad">
           <h2>Resumen por barrio</h2>
@@ -105,13 +107,24 @@
         <div id="talleres" class="talleres-grid"></div>
       </div>
 
+      <!-- Duplicados -->
+      <div class="tab" data-panel="duplicados" hidden>
+        <p class="muted small intro">Jóvenes que parecen estar dos veces (por ejemplo, estaban en la lista del campamento pasado y se registraron otra vez como nuevos).
+          Compara ambos registros: si son la misma persona, <b>únelos</b>. Queda un solo registro con los datos más recientes, la confirmación más reciente y todos los permisos subidos. La unión se puede deshacer.</p>
+        <div id="duplicados" class="lista"></div>
+        <section id="fusiones-wrap" class="card pad" hidden>
+          <h2>Uniones recientes</h2>
+          <div id="fusiones"></div>
+        </section>
+      </div>
+
     </section>
 
     <div id="cargando" class="cargando"><span class="spinner light"></span> Cargando…</div>
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="js/config.js?v=2026120801"></script>
-  <script src="js/lideres.js?v=2026120801"></script>
+  <script src="js/config.js?v=2026120901"></script>
+  <script src="js/lideres.js?v=2026120901"></script>
 </body>
 </html>

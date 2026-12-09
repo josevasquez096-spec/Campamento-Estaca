@@ -140,7 +140,7 @@
   const telLink = (t) => { const d = String(t || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `<a class="tel" href="tel:+1${d}">${esc(t)}</a>` : esc(t || "—"); };
   const tieneSalud = (j) => tiene(alergias(j)) || tiene(medicamentos(j)) || (j.confirmacion && (tiene(j.confirmacion.dieta_especial) || tiene(j.confirmacion.condiciones) || tiene(j.confirmacion.otras_necesidades)));
 
-  function pintarTodo() { pintarResumen(); pintarLista(); pintarSalud(); pintarTalleres(); }
+  function pintarTodo() { pintarResumen(); pintarLista(); pintarSalud(); pintarTalleres(); pintarDuplicados(); }
 
   // ---------------- Resumen ----------------
   function pintarResumen() {
@@ -333,11 +333,74 @@
     csv("campamento-talleres.csv", ["Taller", "Bloque", "Nombres", "Apellidos", "Barrio", "Edad"], filas);
   });
 
+  // ---------------- Duplicados ----------------
+  const fecha = (f) => (f ? new Date(f).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" }) : "—");
+  function columnaDup(j) {
+    const c = j.confirmacion || {};
+    const etiqueta = j.fuente === "web" ? `Registro nuevo · ${esc(fecha(j.creado))}` : "Lista del campamento pasado (2026)";
+    const tels = [j.telefono1, j.telefono2].filter(Boolean).map(telLink).join("<br>") || "—";
+    const talleres = [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).map(esc).join("<br>");
+    return `<div class="dup-col"><p class="dup-tag">${etiqueta}</p><h3>${esc(j.nombres)} ${esc(j.apellidos)}</h3>${dl([
+      ["Estado", `<span class="chips izq">${chips(j)}</span>`],
+      ["Barrio", esc(barrioDe(j))], ["Edad", j.edad ? esc(j.edad) + (j.confirmacion ? "" : " (en 2026)") : "—"],
+      ["Nacimiento", esc(j.fecha_nacimiento)], ["Tutor", esc(j.tutor)], ["Teléfonos", tels],
+      ["Talleres", talleres], ["Permisos", `${nMed(j) ? "Médico ✓" : "Médico —"} · ${nImg(j) ? "Imagen ✓" : "Imagen —"}`],
+      ["Respondió", c.actualizado ? esc(fecha(c.actualizado)) : "—"],
+    ])}</div>`;
+  }
+  function pintarDuplicados() {
+    const porId = new Map(datos.jovenes.map((j) => [j.id, j]));
+    const pares = (datos.duplicados || []).map((d) => ({ ...d, a: porId.get(d.conservar), b: porId.get(d.quitar) })).filter((d) => d.a && d.b);
+    $("#n-dup").textContent = pares.length ? pares.length : "";
+    const aviso = $("#aviso-dup");
+    aviso.hidden = !pares.length;
+    aviso.innerHTML = `<b>${pares.length} posible${pares.length === 1 ? "" : "s"} registro${pares.length === 1 ? "" : "s"} duplicado${pares.length === 1 ? "" : "s"}.</b> Hay jóvenes que podrían estar dos veces en la lista. <span>Revisar</span>`;
+    $("#duplicados").innerHTML = pares.length ? pares.map((d) => `
+      <article class="dup${d.seguro ? " seguro" : ""}" data-a="${esc(d.conservar)}" data-b="${esc(d.quitar)}">
+        <header class="dup-head"><b>${d.seguro ? "Muy probable" : "Revisar con cuidado"}</b>
+          <span class="chips izq">${d.motivos.map((m) => `<span class="chip ${/teléfono|nacimiento/.test(m) ? "ok" : ""}">${esc(m)}</span>`).join("")}</span></header>
+        <div class="dup-cols">${columnaDup(d.a)}${columnaDup(d.b)}</div>
+        <footer class="dup-foot">
+          <button type="button" class="btn btn-ghost sm" data-no>No son la misma persona</button>
+          <button type="button" class="btn btn-glow sm" data-unir>Unir registros</button>
+        </footer>
+      </article>`).join("") : `<p class="vacio">No hay posibles duplicados. ✓</p>`;
+    const F = datos.fusiones || [];
+    $("#fusiones-wrap").hidden = !F.length;
+    $("#fusiones").innerHTML = F.map((f) => `<div class="fusion"><div><b>${esc(f.quitado)}</b> se unió con <b>${esc(f.conservado)}</b>
+      <span class="muted small">· ${esc(f.barrio || "Sin barrio")} · ${esc(fecha(f.hecho))}</span></div>
+      <button type="button" class="btn btn-ghost sm" data-deshacer="${esc(f.id)}">Deshacer</button></div>`).join("");
+  }
+  async function accion(btn, fn, args, ok) {
+    btn.disabled = true;
+    try { await rpc(fn, args); await cargar(); toast(ok); } catch (e) { toast(e.message, true); btn.disabled = false; }
+  }
+  $("#duplicados").addEventListener("click", (e) => {
+    const card = e.target.closest(".dup");
+    if (!card) return;
+    const nombre = (id) => { const j = datos.jovenes.find((x) => x.id === id); return j ? `${j.nombres} ${j.apellidos}` : ""; };
+    const a = card.dataset.a, b = card.dataset.b;
+    if (e.target.closest("[data-unir]")) {
+      if (!confirm(`¿Unir los registros de "${nombre(b)}" y "${nombre(a)}"?\n\nQuedará un solo registro con los datos más recientes, la confirmación más reciente y todos los permisos de ambos. Se puede deshacer.`)) return;
+      accion(e.target.closest("button"), "campamento_fusionar", { p_conservar: a, p_quitar: b }, "Registros unidos");
+    } else if (e.target.closest("[data-no]")) {
+      if (!confirm(`¿Confirmas que "${nombre(a)}" y "${nombre(b)}" son personas distintas? Este par no volverá a aparecer.`)) return;
+      accion(e.target.closest("button"), "campamento_no_duplicado", { p_a: a, p_b: b }, "Marcados como personas distintas");
+    }
+  });
+  $("#fusiones").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-deshacer]");
+    if (!b || !confirm("¿Deshacer esta unión? Los dos registros vuelven a quedar separados, como estaban antes.")) return;
+    accion(b, "campamento_deshacer_fusion", { p_id: Number(b.dataset.deshacer) }, "Unión deshecha");
+  });
+
   // ---------------- Pestañas ----------------
-  $$(".tabs [data-tab]").forEach((b) => b.addEventListener("click", () => {
-    $$(".tabs [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-    $$(".tab").forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
-  }));
+  function irTab(nombre) {
+    $$(".tabs [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === nombre)));
+    $$(".tab").forEach((p) => (p.hidden = p.dataset.panel !== nombre));
+  }
+  $$(".tabs [data-tab]").forEach((b) => b.addEventListener("click", () => irTab(b.dataset.tab)));
+  $("#aviso-dup").addEventListener("click", () => { irTab("duplicados"); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
   // ---------------- Arranque ----------------
   try { sesion = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch { sesion = null; }

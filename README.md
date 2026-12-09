@@ -30,6 +30,7 @@ Página privada para líderes: `…/lideres.html` (no aparece enlazada en la pá
 - **Jóvenes**: buscar por nombre, tutor o teléfono; filtrar por barrio, estado y permisos; ver todos los datos, llamar al tutor con un toque y abrir los permisos subidos. Exportar a Excel (CSV).
 - **Salud**: hoja de alergias, medicamentos y condiciones, para imprimir.
 - **Talleres**: inscritos por taller y bloque, con lista de nombres.
+- **Duplicados**: jóvenes que parecen estar dos veces (p. ej. estaban en la lista del campamento pasado y se registraron otra vez como nuevos). Se detectan por nombre parecido (también escrito distinto: Ibelise/Ivelisse, González/Gonzales) más apellido, teléfono o fecha de nacimiento. Por cada par: **Unir registros** (queda uno solo con los datos más recientes, la confirmación más reciente y todos los permisos de ambos; el otro queda archivado y su teléfono sigue sirviendo para buscarse), **No son la misma persona** (el par no vuelve a salir) y **Deshacer** en "Uniones recientes".
 
 La clave es la contraseña de una cuenta compartida de Supabase Auth (`lideres@campamento-estaca.local`, configurada en `js/config.js`). La clave no está en el código. Supabase limita los intentos fallidos.
 
