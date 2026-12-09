@@ -22,6 +22,10 @@ Todo se guarda en Supabase, en el proyecto **Administrative - Church**:
 
 Los datos personales **no están en este repositorio** (es público). La página solo puede usar funciones que verifican nombre + teléfono; nadie puede listar a los jóvenes ni ver los archivos subidos desde la web.
 
+## Adultos, líderes y voluntarios (`adultos.html`)
+
+Formulario aparte para mayores de 18 años (enlazado desde la página de los jóvenes). Sin permisos ni talleres: pide rol (líder, obispado, estaca, voluntario, padre/madre, joven adulto), días que va, en qué puede ayudar, salud, contacto de emergencia y aceptar las normas para adultos (incluida la regla de dos adultos). Si alguien lo llena otra vez con el mismo nombre y teléfono, se actualiza su inscripción; si estaba en la lista de jóvenes, pasa a adultos. El formulario de jóvenes no acepta edades de 18 o más y manda al de adultos. Los adultos no cuentan en los cupos de talleres.
+
 ## Panel de líderes (`lideres.html`)
 
 Página privada para líderes: `…/lideres.html` (no aparece enlazada en la página de los jóvenes). **Todos los líderes entran con la misma clave.**
@@ -30,6 +34,7 @@ Página privada para líderes: `…/lideres.html` (no aparece enlazada en la pá
 - **Jóvenes**: buscar por nombre, tutor o teléfono; filtrar por barrio, estado y permisos; ver todos los datos, llamar al tutor con un toque y abrir los permisos subidos. Exportar a Excel (CSV).
 - **Salud**: hoja de alergias, medicamentos y condiciones, para imprimir.
 - **Talleres**: inscritos por taller y bloque, con lista de nombres.
+- **Adultos**: inscritos, quiénes van, por rol, por día y en qué pueden ayudar; lista con datos y CSV. Botones **Pasar a adultos / Pasar a jóvenes** por si alguien quedó en el lugar equivocado.
 - **Duplicados**: jóvenes que parecen estar dos veces (p. ej. estaban en la lista del campamento pasado y se registraron otra vez como nuevos). Se detectan por nombre parecido (también escrito distinto: Ibelise/Ivelisse, González/Gonzales) más apellido, teléfono o fecha de nacimiento. Por cada par: **Unir registros** (queda uno solo con los datos más recientes, la confirmación más reciente y todos los permisos de ambos; el otro queda archivado y su teléfono sigue sirviendo para buscarse), **No son la misma persona** (el par no vuelve a salir) y **Deshacer** en "Uniones recientes".
 
 La clave es la contraseña de una cuenta compartida de Supabase Auth (`lideres@campamento-estaca.local`, configurada en `js/config.js`). La clave no está en el código. Supabase limita los intentos fallidos.

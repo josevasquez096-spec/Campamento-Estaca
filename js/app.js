@@ -137,6 +137,9 @@
       ok = marcar("telefono1", digits(val("telefono1")).length === 10) && ok;
       const t2 = val("telefono2");
       ok = marcar("telefono2", !t2 || digits(t2).length === 10) && ok;
+      const adulto = +val("edad") >= 18;
+      $("#aviso-adulto").hidden = !adulto;
+      if (adulto) { marcar("edad", false); $("#aviso-adulto").scrollIntoView({ behavior: "smooth", block: "center" }); return false; }
       if (asiste()) {
         ok = marcar("barrio", !!val("barrio")) && ok;
         if (val("barrio") === "Otro") ok = marcar("barrio_otro", !!val("barrio_otro")) && ok;
@@ -202,9 +205,13 @@
     const btn = $("#btn-buscar");
     busy(btn, true, "Buscando…");
     try {
-      const lista = await rpc("campamento_buscar", { p_nombre: nombre, p_telefono: tel });
+      const todos = await rpc("campamento_buscar", { p_nombre: nombre, p_telefono: tel });
+      const lista = todos.filter((j) => j.tipo !== "adulto");
       state.tel = tel;
-      if (!lista.length) {
+      if (!lista.length && todos.length) {
+        res.innerHTML = `<div class="result ok"><b>🧑 Estás inscrito/a como adulto, líder o voluntario.</b><p class="muted">Para ver o cambiar tu inscripción usa el formulario de adultos (no necesitas permisos ni talleres).</p>
+          <a class="btn btn-glow" href="adultos.html">Ir al formulario de adultos →</a></div>`;
+      } else if (!lista.length) {
         res.innerHTML = `<div class="result miss"><b>🤔 No te encontramos.</b><p class="muted">Aquí solo están los jóvenes del <b>campamento pasado (2026)</b>. Prueba con otro teléfono (el de tu papá, mamá o tutor) o con tu apellido. Si no fuiste el año pasado, regístrate como nuevo/a.</p>
           <button class="btn btn-ghost" type="button" data-nuevo>Registrarme como nuevo/a ✍️</button></div>`;
         $("[data-nuevo]", res).addEventListener("click", nuevo);
@@ -236,6 +243,7 @@
     $("#motivo-wrap").hidden = true;
     $("#barrio-otro-wrap").hidden = true;
     $("#auto-no").hidden = true;
+    $("#aviso-adulto").hidden = true;
   }
 
   function nuevo() {

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lideres.css?v=2026120901">
+  <link rel="stylesheet" href="css/lideres.css?v=2026120902">
 </head>
 <body class="panel">
 
@@ -53,6 +53,7 @@
         <button role="tab" data-tab="jovenes">Jóvenes</button>
         <button role="tab" data-tab="salud">Salud</button>
         <button role="tab" data-tab="talleres">Talleres</button>
+        <button role="tab" data-tab="adultos">Adultos<span class="count gris" id="n-adultos"></span></button>
         <button role="tab" data-tab="duplicados">Duplicados<span class="count" id="n-dup"></span></button>
       </nav>
 
@@ -91,7 +92,7 @@
       <!-- Salud -->
       <div class="tab" data-panel="salud" hidden>
         <div class="filters">
-          <p class="muted small grow">Jóvenes que van (o no han respondido) con alergias, medicamentos, dieta o condiciones.</p>
+          <p class="muted small grow">Jóvenes y adultos que van (o no han respondido) con alergias, medicamentos, dieta o condiciones.</p>
           <button class="btn btn-ghost sm" id="btn-csv-salud">Exportar CSV</button>
           <button class="btn btn-ghost sm" onclick="window.print()">Imprimir</button>
         </div>
@@ -105,6 +106,25 @@
           <button class="btn btn-ghost sm" id="btn-csv-talleres">Exportar CSV</button>
         </div>
         <div id="talleres" class="talleres-grid"></div>
+      </div>
+
+      <!-- Adultos -->
+      <div class="tab" data-panel="adultos" hidden>
+        <div class="kpis" id="kpis-adultos"></div>
+        <div class="card pad" id="roles-adultos"></div>
+        <div class="filters" style="margin-top:16px">
+          <input id="qa" type="search" placeholder="Buscar nombre o teléfono">
+          <select id="fa-barrio"></select>
+          <select id="fa-estado">
+            <option value="">Todos los estados</option>
+            <option value="si">Van</option>
+            <option value="no">No van</option>
+            <option value="sin">Sin responder</option>
+          </select>
+          <button class="btn btn-ghost sm" id="btn-csv-adultos">Exportar CSV</button>
+        </div>
+        <p class="muted small" id="conteo-adultos"></p>
+        <div id="lista-adultos" class="lista"></div>
       </div>
 
       <!-- Duplicados -->
@@ -124,7 +144,7 @@
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="js/config.js?v=2026120901"></script>
-  <script src="js/lideres.js?v=2026120901"></script>
+  <script src="js/config.js?v=2026120902"></script>
+  <script src="js/lideres.js?v=2026120902"></script>
 </body>
 </html>

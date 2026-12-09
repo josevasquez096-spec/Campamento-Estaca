@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=2026120901">
+  <link rel="stylesheet" href="css/styles.css?v=2026120902">
 </head>
 <body>
   <div class="sky" aria-hidden="true"><div class="stars"></div><div class="stars s2"></div><div class="glow g1"></div><div class="glow g2"></div></div>
@@ -20,6 +20,7 @@
     <nav>
       <a href="#dias">Programa</a>
       <a href="#llevar">¿Qué llevo?</a>
+      <a href="adultos.html">Adultos</a>
       <a class="nav-cta" href="#confirmar">Confirmar</a>
     </nav>
   </header>
@@ -43,6 +44,7 @@
       </div>
 
       <a href="#confirmar" class="btn btn-glow big">¡Confirmar mi asistencia! 🙌</a>
+      <div><a href="adultos.html" class="link-adultos">¿Eres adulto, líder o voluntario? Inscríbete aquí →</a></div>
       <div class="floaters" aria-hidden="true"><span>✨</span><span>🔥</span><span>🎶</span><span>⭐</span><span>🌴</span><span>💛</span></div>
     </section>
 
@@ -75,7 +77,7 @@
     <!-- FORMULARIO -->
     <section id="confirmar" class="section">
       <h2 class="section-title">Confirma tu asistencia</h2>
-      <p class="section-sub">¿Fuiste al <b>campamento pasado (2026)</b>? Búscate y llenaremos tus datos con lo que pusiste esa vez. 😉 ¿Es tu primer campamento? Regístrate como nuevo/a.</p>
+      <p class="section-sub">¿Fuiste al <b>campamento pasado (2026)</b>? Búscate y llenaremos tus datos con lo que pusiste esa vez. 😉 ¿Es tu primer campamento? Regístrate como nuevo/a.<br><b>¿Tienes 18 años o más?</b> <a href="adultos.html" class="link-adultos" style="margin-top:6px">Inscríbete como adulto, líder o voluntario →</a></p>
 
       <div class="card wizard" id="wizard">
         <ol class="steps" id="steps">
@@ -122,7 +124,7 @@
           <div class="grid2">
             <label>Nombres <input name="nombres" required autocomplete="given-name"></label>
             <label>Apellidos <input name="apellidos" required autocomplete="family-name"></label>
-            <label>Edad <input name="edad" type="number" min="10" max="20" inputmode="numeric"></label>
+            <label>Edad <input name="edad" type="number" min="10" max="17" inputmode="numeric"></label>
             <label>Fecha de nacimiento <input name="fecha_nacimiento" type="date"></label>
             <label>Género
               <select name="genero"><option value="">Elige…</option><option>Femenino</option><option>Masculino</option></select>
@@ -134,6 +136,7 @@
             <label>Tu celular (opcional) <input name="telefono_joven" type="tel" inputmode="tel"></label>
             <label>Correo (opcional) <input name="correo" type="email" autocomplete="email"></label>
           </div>
+          <div class="result miss" id="aviso-adulto" hidden><b>🧑 Este formulario es para jóvenes de 11 a 17 años.</b><p class="muted">Si tienes 18 años o más, inscríbete como adulto, líder o voluntario. No necesitas permisos ni talleres.</p><a class="btn btn-glow" href="adultos.html">Ir al formulario de adultos →</a></div>
 
           <h3>👨‍👩‍👧 Padre, madre o tutor</h3>
           <div class="grid2">
@@ -295,7 +298,7 @@
   </footer>
 
   <canvas id="confetti" aria-hidden="true"></canvas>
-  <script src="js/config.js?v=2026120901"></script>
-  <script src="js/app.js?v=2026120901"></script>
+  <script src="js/config.js?v=2026120902"></script>
+  <script src="js/app.js?v=2026120902"></script>
 </body>
 </html>

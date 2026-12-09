@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Adultos y Líderes · Campamento 2027</title>
+  <meta name="description" content="Inscripción de adultos, líderes y voluntarios para el campamento de jóvenes de la Estaca Central, 4 al 6 de enero de 2027.">
+  <meta name="theme-color" content="#120b2e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛺</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=2026120902">
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><div class="stars"></div><div class="stars s2"></div><div class="glow g1"></div><div class="glow g2"></div></div>
+
+  <header class="top">
+    <a class="brand" href="./">⛺ <span>Campamento 2027</span></a>
+    <nav>
+      <a href="./#dias">Programa</a>
+      <a class="nav-cta" href="./#confirmar">Soy joven</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero hero-sm">
+      <p class="kicker">Adultos · Líderes · Voluntarios</p>
+      <h1 class="title"><span class="t1">Inscríbete</span> <span class="t2">para servir</span></h1>
+      <div class="date-pill">🗓️ 4 · 5 · 6 de enero 2027 · Estaca Central</div>
+      <p class="section-sub">Para mayores de 18 años que acompañan a los jóvenes: líderes, obispados, padres y voluntarios. No necesitas subir permisos ni elegir talleres.</p>
+    </section>
+
+    <section class="section" id="inscripcion">
+      <div class="card wizard" id="wizard">
+        <form id="form-adulto" novalidate>
+          <div class="hello"><b>¿Ya te inscribiste?</b><br>Si quieres cambiar algo, vuelve a llenar este formulario con <b>el mismo nombre y teléfono</b> y se actualiza. Si por error te inscribiste en el formulario de jóvenes, llena este también: unimos los datos.</div>
+
+          <h3>🙋 ¿Vas al campamento?</h3>
+          <div class="choice-row" role="radiogroup" aria-label="Asistencia">
+            <label class="choice yes"><input type="radio" name="asistira" value="true"><span>🙌 ¡Sí, voy!</span></label>
+            <label class="choice no"><input type="radio" name="asistira" value="false"><span>😢 No podré ir</span></label>
+          </div>
+          <label id="motivo-wrap" hidden>¿Por qué no podrás ir? (opcional)
+            <textarea name="motivo_no_asiste" rows="2"></textarea>
+          </label>
+
+          <h3>📝 Tus datos</h3>
+          <div class="grid2">
+            <label>Nombres <input name="nombres" required autocomplete="given-name"></label>
+            <label>Apellidos <input name="apellidos" required autocomplete="family-name"></label>
+            <label>Edad <input name="edad" type="number" min="18" max="99" inputmode="numeric"></label>
+            <label>Género
+              <select name="genero"><option value="">Elige…</option><option>Femenino</option><option>Masculino</option></select>
+            </label>
+            <label>Barrio
+              <select name="barrio" id="sel-barrio"></select>
+            </label>
+            <label id="barrio-otro-wrap" hidden>¿Cuál? <input name="barrio_otro" placeholder="Nombre de tu barrio o rama"></label>
+            <label>Teléfono (celular) <input name="telefono1" type="tel" inputmode="tel" autocomplete="tel" placeholder="809-555-1234" required></label>
+            <label>Otro teléfono (opcional) <input name="telefono2" type="tel" inputmode="tel"></label>
+            <label class="span2">Correo (opcional) <input name="correo" type="email" autocomplete="email"></label>
+          </div>
+
+          <div id="parte-asiste">
+            <h3>🤝 ¿Cómo participas?</h3>
+            <div class="choice-grid" role="radiogroup" aria-label="Cómo participas" id="roles"></div>
+
+            <h4 class="sub-h">¿Qué días vas?</h4>
+            <div class="choice-grid tres" id="dias"></div>
+
+            <h4 class="sub-h">¿En qué puedes ayudar? <span class="muted">(marca todas las que quieras)</span></h4>
+            <div class="choice-grid" id="ayuda"></div>
+
+            <h3>🩺 Salud</h3>
+            <div class="alert-red slim">💊 <b>Trae tus medicamentos</b> y anótalos aquí para que los líderes lo sepan en caso de emergencia.</div>
+            <div class="grid2">
+              <label class="span2">Alergias o condición médica
+                <textarea name="alergias" rows="2" placeholder="Escribe “Ninguna” si no tienes"></textarea>
+              </label>
+              <label class="span2 red-label">Medicamentos que tomas (nombre, dosis y horario)
+                <textarea name="medicamentos" rows="2"></textarea>
+              </label>
+              <label class="span2">¿Dieta especial o comidas que no puedes comer?
+                <input name="dieta_especial">
+              </label>
+              <label class="span2">Enfermedades crónicas, cirugías recientes o limitaciones físicas
+                <textarea name="condiciones" rows="2"></textarea>
+              </label>
+            </div>
+
+            <h3>📞 Contacto de emergencia</h3>
+            <div class="grid2">
+              <label>Nombre <input name="contacto_emergencia"></label>
+              <label>Teléfono <input name="tel_emergencia" type="tel" inputmode="tel"></label>
+            </div>
+
+            <h3>📋 Compromiso</h3>
+            <details class="normas" open>
+              <summary>Normas para adultos en el campamento</summary>
+              <ul>
+                <li>Sigo las normas de la Iglesia, las reglas de seguridad del campamento y las indicaciones de los líderes de estaca.</li>
+                <li>Cumplo las pautas de protección de niños y jóvenes: <b>siempre hay al menos dos adultos responsables</b> con los jóvenes; nunca me quedo a solas con un joven.</li>
+                <li>Respeto las áreas de alojamiento separadas por sexo y los horarios.</li>
+                <li>Aviso de inmediato a un líder si veo un peligro, un joven se siente mal o algo no está bien.</li>
+              </ul>
+            </details>
+            <label class="check"><input type="checkbox" name="acepta_normas"> <span>He leído y acepto las normas para adultos del campamento.</span></label>
+          </div>
+
+          <label>Comentarios (opcional) <textarea name="comentarios" rows="2"></textarea></label>
+
+          <div class="nav-row">
+            <a class="btn btn-ghost" href="./#confirmar">← Soy joven</a>
+            <button class="btn btn-glow big" type="submit" id="btn-enviar">Inscribirme ✅</button>
+          </div>
+        </form>
+
+        <div id="exito" hidden></div>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Campamento de Hombres Jóvenes y Mujeres Jóvenes · Estaca Central · 2027</p>
+    <p class="muted">La Fe · Cristo Rey · Los Arroyos · Piantini · Bella Vista · Quisqueya · La Paz</p>
+  </footer>
+
+  <script src="js/config.js?v=2026120902"></script>
+  <script src="js/adultos.js?v=2026120902"></script>
+</body>
+</html>

@@ -313,3 +313,18 @@ legend { font-weight: 700; font-size: .93rem; margin-bottom: 6px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Página de adultos y enlace desde la de jóvenes */
+.hero-sm { padding: 44px 16px 8px; }
+.hero-sm .title { font-size: clamp(2.4rem, 9vw, 4.6rem); }
+.hero-sm .section-sub { margin-top: 18px; }
+#form-adulto h3 { font-size: 1.35rem; margin: 26px 0 12px; }
+#form-adulto > .hello + h3 { margin-top: 6px; }
+.sub-h { margin: 18px 0 10px; font-size: 1.05rem; }
+.sub-h .muted { font-weight: 600; font-size: .9rem; }
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.choice-grid.tres { grid-template-columns: repeat(3, 1fr); }
+.choice-grid .choice span { padding: 12px 14px; font-size: .98rem; text-align: left; justify-content: flex-start; }
+.link-adultos { display: inline-block; margin-top: 18px; font-weight: 800; color: var(--cyan); text-decoration: none; border-bottom: 2px solid rgba(45, 226, 230, .4); }
+.link-adultos:hover { border-color: var(--cyan); }
+.big-emoji { font-size: 3.4rem; line-height: 1; margin-bottom: 6px; }

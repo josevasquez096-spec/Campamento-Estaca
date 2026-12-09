@@ -239,6 +239,14 @@ a.tel:hover { text-decoration: underline; }
 .fusion { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .fusion:first-child { border-top: 0; padding-top: 0; }
 
+/* Adultos */
+.tabs .count.gris { background: var(--neutral-soft); color: var(--ink-2); }
+.acciones { margin-top: 14px; display: flex; justify-content: flex-end; }
+.resumen-filas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 24px; }
+.resumen-filas h4 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+.pill-n { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 6px 6px 0; padding: 4px 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+.pill-n b { color: var(--ink); font-weight: 600; }
+
 /* Aviso */
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 160%); z-index: 50; max-width: calc(100% - 32px);

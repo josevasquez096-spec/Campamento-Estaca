@@ -10,7 +10,7 @@
 
   let sesion = null;     // { access_token, refresh_token, expires_at, email }
   let yo = null;
-  let datos = { jovenes: [], talleres: [] };
+  let datos = { jovenes: [], adultos: [], todos: [], talleres: [] };
 
   // ---------------- Utilidades ----------------
   let toastT;
@@ -80,7 +80,7 @@
   }
   async function salir() {
     const t = sesion && sesion.access_token;
-    sesion = null; yo = null; datos = { jovenes: [], talleres: [] };
+    sesion = null; yo = null; datos = { jovenes: [], adultos: [], todos: [], talleres: [] };
     guardarSesion();
     if (t) fetch(`${C.supabaseUrl}/auth/v1/logout`, { method: "POST", headers: { apikey: C.supabaseKey, Authorization: `Bearer ${t}` } }).catch(() => {});
     msg("");
@@ -119,7 +119,9 @@
     }
   }
   async function cargar() {
-    datos = await rpc("campamento_panel");
+    const d = await rpc("campamento_panel");
+    const todos = d.jovenes || [];
+    datos = { ...d, todos, jovenes: todos.filter((j) => j.tipo !== "adulto"), adultos: todos.filter((j) => j.tipo === "adulto") };
     $("#actualizado").textContent = `Actualizado: ${new Date().toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })}`;
     llenarFiltroBarrio();
     pintarTodo();
@@ -140,7 +142,7 @@
   const telLink = (t) => { const d = String(t || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `<a class="tel" href="tel:+1${d}">${esc(t)}</a>` : esc(t || "—"); };
   const tieneSalud = (j) => tiene(alergias(j)) || tiene(medicamentos(j)) || (j.confirmacion && (tiene(j.confirmacion.dieta_especial) || tiene(j.confirmacion.condiciones) || tiene(j.confirmacion.otras_necesidades)));
 
-  function pintarTodo() { pintarResumen(); pintarLista(); pintarSalud(); pintarTalleres(); pintarDuplicados(); }
+  function pintarTodo() { pintarResumen(); pintarLista(); pintarSalud(); pintarTalleres(); pintarAdultos(); pintarDuplicados(); }
 
   // ---------------- Resumen ----------------
   function pintarResumen() {
@@ -150,13 +152,14 @@
     const nNo = J.filter((j) => estado(j) === "no").length, nSin = J.filter((j) => estado(j) === "sin").length;
     const conMed = van.filter((j) => nMed(j)).length, conImg = van.filter((j) => nImg(j)).length;
     const k = [
-      ["En la lista", J.length, `${J.filter((j) => j.fuente !== "web").length} del campamento pasado · ${J.filter((j) => j.fuente === "web").length} nuevos`, "var(--brand)"],
+      ["Jóvenes en la lista", J.length, `${J.filter((j) => j.fuente !== "web").length} del campamento pasado · ${J.filter((j) => j.fuente === "web").length} nuevos`, "var(--brand)"],
       ["Confirmados (van)", van.length, `${pct(van.length, J.length)}% de la lista`, "var(--ok)", pct(van.length, J.length)],
       ["No van", nNo, `${pct(nNo, J.length)}% de la lista`, "var(--bad)"],
       ["Sin responder", nSin, "del campamento pasado, aún no confirman", "var(--line-2)"],
       ["Permiso médico", `${conMed} / ${van.length}`, van.length - conMed ? `Faltan ${van.length - conMed} de los que van` : "Completo", conMed === van.length ? "var(--ok)" : "var(--warn)", pct(conMed, van.length)],
       ["Autorización de imagen", `${conImg} / ${van.length}`, van.length - conImg ? `Faltan ${van.length - conImg} de los que van` : "Completo", conImg === van.length ? "var(--ok)" : "var(--warn)", pct(conImg, van.length)],
       ["Toman medicamentos", van.filter((j) => tiene(medicamentos(j))).length, "de los que van · ver pestaña Salud", "var(--bad)"],
+      ["Adultos y líderes que van", datos.adultos.filter((j) => estado(j) === "si").length, `${datos.adultos.length} adultos en total · ver pestaña Adultos`, "var(--brand-2)"],
     ];
     $("#kpis").innerHTML = k.map(([t, n, s, c, m]) => `<div class="kpi" style="--c:${c}"><span>${t}</span><b>${n}</b>${s ? `<small>${s}</small>` : ""}${m != null ? `<div class="meter"><i style="width:${m}%"></i></div>` : ""}</div>`).join("");
 
@@ -207,6 +210,11 @@
   function chips(j) {
     const e = estado(j);
     const c = [`<span class="chip ${e}">${{ si: "Va", no: "No va", sin: "Sin responder" }[e]}</span>`];
+    if (j.tipo === "adulto") {
+      c.push(`<span class="chip nuevo">${esc(j.rol || "Adulto")}</span>`);
+      if (tiene(medicamentos(j))) c.push(`<span class="chip med">Medicamentos</span>`);
+      return c.join("");
+    }
     if (e === "si") {
       c.push(nMed(j) ? `<span class="chip ok">Permiso médico</span>` : `<span class="chip falta">Falta permiso médico</span>`);
       c.push(nImg(j) ? `<span class="chip ok">Aut. imagen</span>` : `<span class="chip falta">Falta aut. imagen</span>`);
@@ -240,16 +248,17 @@
         ["Normas", c.acepta_normas ? "Aceptadas" : "—"], ["Comentarios", esc(c.comentarios)],
         ["Respondió", c.actualizado ? esc(new Date(c.actualizado).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })) : "—"],
       ])}
-      <h4 style="margin-top:16px">Permisos subidos</h4><p class="muted small" style="margin:0 0 6px">Verifica que tengan la firma del padre, madre o tutor.</p><div class="archivos">${arch || '<span class="muted small">Ninguno todavía</span>'}</div></div>
+      <h4 style="margin-top:16px">Permisos subidos</h4><p class="muted small" style="margin:0 0 6px">Verifica que tengan la firma del padre, madre o tutor.</p><div class="archivos">${arch || '<span class="muted small">Ninguno todavía</span>'}</div>
+      <div class="acciones"><button type="button" class="btn btn-ghost sm" data-tipo="adulto" data-id="${esc(j.id)}">Pasar a adultos</button></div></div>
     </div>`;
   }
   function tarjeta(j, abierta = false) {
     const c = j.confirmacion || {};
-    const t = [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).join(" · ");
+    const t = j.tipo === "adulto" ? (c.dias && c.dias.length ? `Días: ${c.dias.join(", ")}` : "") : [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).join(" · ");
     return `<details class="joven"${abierta ? " open" : ""}><summary>
       <span class="nm">${esc(j.nombres)} ${esc(j.apellidos)}</span><span class="chips">${chips(j)}</span>
       <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años${j.confirmacion ? "" : " (en 2026)"}</span>` : ""}${j.fuente === "web" ? `<span>Nuevo registro</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
-    </summary>${detalle(j)}</details>`;
+    </summary>${j.tipo === "adulto" ? detalleAdulto(j) : detalle(j)}</details>`;
   }
   function pintarLista() {
     const L = filtrados();
@@ -257,8 +266,90 @@
     $("#lista").innerHTML = L.length ? L.map((j) => tarjeta(j)).join("") : `<p class="vacio">No hay jóvenes con esos filtros.</p>`;
   }
 
+  // ---------------- Adultos ----------------
+  function detalleAdulto(j) {
+    const c = j.confirmacion || {};
+    const lista = (x) => (x && x.length ? x.map(esc).join(", ") : "—");
+    return `<div class="detalle">
+      <div><h4>Datos</h4>${dl([
+        ["Rol", esc(j.rol) || '<span class="muted">Sin indicar (se inscribió con el formulario de jóvenes)</span>'],
+        ["Edad", esc(j.edad)], ["Género", esc(j.genero)], ["Barrio", esc(barrioDe(j))],
+        ["Teléfono", telLink(j.telefono1)], ["Otro tel.", j.telefono2 ? telLink(j.telefono2) : "—"], ["Correo", esc(c.correo)],
+        ["Origen", j.fuente === "web" ? "Se inscribió en la página" : "Lista del campamento pasado (2026)"],
+      ])}</div>
+      <div><h4>Participación</h4>${dl([
+        ["Asistencia", { si: "Va", no: `No va${c.motivo_no_asiste ? ` (${esc(c.motivo_no_asiste)})` : ""}`, sin: "Sin responder" }[estado(j)]],
+        ["Días", lista(c.dias)], ["Puede ayudar en", lista(c.ayuda)],
+        ["Normas", c.acepta_normas ? "Aceptadas" : "—"], ["Comentarios", esc(c.comentarios)],
+        ["Respondió", c.actualizado ? esc(fecha(c.actualizado)) : "—"],
+      ])}</div>
+      <div><h4>Salud</h4><div class="${tiene(medicamentos(j)) ? "med-box" : ""}">${dl([
+        ["Alergias", esc(alergias(j))], ["Medicamentos", esc(medicamentos(j))], ["Dieta", esc(c.dieta_especial)], ["Condiciones", esc(c.condiciones)],
+      ])}</div></div>
+      <div><h4>Emergencia</h4>${dl([["Contacto", esc(c.contacto_emergencia)], ["Teléfono", c.tel_emergencia ? telLink(c.tel_emergencia) : "—"]])}
+        <div class="acciones"><button type="button" class="btn btn-ghost sm" data-tipo="joven" data-id="${esc(j.id)}">Pasar a jóvenes</button></div></div>
+    </div>`;
+  }
+  function adultosFiltrados() {
+    const q = norm($("#qa").value.trim()), qd = $("#qa").value.replace(/\D/g, "");
+    const b = $("#fa-barrio").value, e = $("#fa-estado").value;
+    return datos.adultos.filter((j) => {
+      if (b && (j.barrio || "Sin barrio") !== b) return false;
+      if (e && estado(j) !== e) return false;
+      if (q && !norm(`${j.nombres} ${j.apellidos}`).includes(q) && !(qd.length >= 4 && `${j.telefono1 || ""} ${j.telefono2 || ""}`.replace(/\D/g, "").includes(qd))) return false;
+      return true;
+    });
+  }
+  function pintarListaAdultos() {
+    const L = adultosFiltrados();
+    $("#conteo-adultos").textContent = `${L.length} de ${datos.adultos.length} adultos`;
+    $("#lista-adultos").innerHTML = L.length ? L.map((j) => tarjeta(j)).join("") : `<p class="vacio">No hay adultos con esos filtros.</p>`;
+  }
+  function pintarAdultos() {
+    const A = datos.adultos, van = A.filter((j) => estado(j) === "si");
+    $("#n-adultos").textContent = A.length || "";
+    const k = [
+      ["Adultos inscritos", A.length, `${A.filter((j) => j.rol).length} con el formulario de adultos`, "var(--brand)"],
+      ["Van", van.length, "", "var(--ok)"],
+      ["No van", A.filter((j) => estado(j) === "no").length, "", "var(--bad)"],
+      ["Sin responder", A.filter((j) => estado(j) === "sin").length, "de la lista del campamento pasado", "var(--line-2)"],
+    ];
+    $("#kpis-adultos").innerHTML = k.map(([t, n, s, c]) => `<div class="kpi" style="--c:${c}"><span>${t}</span><b>${n}</b>${s ? `<small>${s}</small>` : ""}</div>`).join("");
+    const cuenta = (arr) => { const m = {}; arr.forEach((x) => (m[x] = (m[x] || 0) + 1)); return Object.entries(m).sort((a, z) => z[1] - a[1]); };
+    const roles = cuenta(van.map((j) => j.rol || "Sin indicar"));
+    const ayuda = cuenta(van.flatMap((j) => (j.confirmacion && j.confirmacion.ayuda) || []));
+    const dias = ["Lunes 4", "Martes 5", "Miércoles 6"].map((d) => [d, van.filter((j) => j.confirmacion && (j.confirmacion.dias || []).includes(d)).length]);
+    const fila = (pares) => pares.length ? pares.map(([n, c]) => `<span class="pill-n"><b>${c}</b> ${esc(n)}</span>`).join("") : '<span class="muted small">—</span>';
+    $("#roles-adultos").innerHTML = `<h2>De los que van</h2>
+      <div class="resumen-filas"><div><h4>Por rol</h4>${fila(roles)}</div><div><h4>Por día</h4>${fila(dias)}</div><div><h4>Pueden ayudar en</h4>${fila(ayuda)}</div></div>`;
+    const presentes = [...new Set(A.map((j) => j.barrio || "Sin barrio"))];
+    const sel = $("#fa-barrio"), prev = sel.value;
+    const opts = [...C.barrios.filter((b) => presentes.includes(b)), ...presentes.filter((b) => !C.barrios.includes(b)).sort()];
+    sel.innerHTML = `<option value="">Todos los barrios</option>` + opts.map((b) => `<option>${esc(b)}</option>`).join("");
+    sel.value = opts.includes(prev) ? prev : "";
+    pintarListaAdultos();
+  }
+  ["#qa", "#fa-barrio", "#fa-estado"].forEach((x) => $(x).addEventListener("input", pintarListaAdultos));
+  $("#btn-csv-adultos").addEventListener("click", () => csv("campamento-adultos.csv",
+    ["Nombres", "Apellidos", "Rol", "Edad", "Género", "Barrio", "Asistencia", "Motivo no asiste", "Días", "Puede ayudar en", "Teléfono", "Otro teléfono", "Correo",
+      "Alergias", "Medicamentos", "Dieta", "Condiciones", "Contacto emergencia", "Tel. emergencia", "Acepta normas", "Comentarios", "Respondió"],
+    adultosFiltrados().map((j) => { const c = j.confirmacion || {}; return [j.nombres, j.apellidos, j.rol, j.edad, j.genero, barrioDe(j),
+      { si: "Va", no: "No va", sin: "Sin responder" }[estado(j)], c.motivo_no_asiste, (c.dias || []).join(", "), (c.ayuda || []).join(", "),
+      j.telefono1, j.telefono2, c.correo, alergias(j), medicamentos(j), c.dieta_especial, c.condiciones, c.contacto_emergencia, c.tel_emergencia,
+      c.acepta_normas ? "Sí" : "", c.comentarios, c.actualizado ? new Date(c.actualizado).toLocaleString("es-DO") : ""]; })));
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-tipo]");
+    if (!b) return;
+    const j = datos.todos.find((x) => x.id === b.dataset.id);
+    const destino = b.dataset.tipo === "adulto" ? "adultos" : "jóvenes";
+    if (!j || !confirm(`¿Pasar a ${j.nombres} ${j.apellidos} a ${destino}?`)) return;
+    b.disabled = true;
+    try { await rpc("campamento_cambiar_tipo", { p_id: j.id, p_tipo: b.dataset.tipo }); await cargar(); toast(`Ahora está en ${destino}`); }
+    catch (err) { toast(err.message, true); b.disabled = false; }
+  });
+
   // ---------------- Salud ----------------
-  const paraSalud = () => datos.jovenes.filter((j) => estado(j) !== "no" && tieneSalud(j));
+  const paraSalud = () => [...datos.jovenes, ...datos.adultos].filter((j) => estado(j) !== "no" && tieneSalud(j));
   function pintarSalud() {
     const L = paraSalud();
     $("#salud").innerHTML = L.length ? L.map((j) => tarjeta(j, true)).join("") : `<p class="vacio">Nadie ha reportado alergias, medicamentos ni condiciones.</p>`;
@@ -349,7 +440,7 @@
     ])}</div>`;
   }
   function pintarDuplicados() {
-    const porId = new Map(datos.jovenes.map((j) => [j.id, j]));
+    const porId = new Map(datos.todos.map((j) => [j.id, j]));
     const pares = (datos.duplicados || []).map((d) => ({ ...d, a: porId.get(d.conservar), b: porId.get(d.quitar) })).filter((d) => d.a && d.b);
     $("#n-dup").textContent = pares.length ? pares.length : "";
     const aviso = $("#aviso-dup");
@@ -378,7 +469,7 @@
   $("#duplicados").addEventListener("click", (e) => {
     const card = e.target.closest(".dup");
     if (!card) return;
-    const nombre = (id) => { const j = datos.jovenes.find((x) => x.id === id); return j ? `${j.nombres} ${j.apellidos}` : ""; };
+    const nombre = (id) => { const j = datos.todos.find((x) => x.id === id); return j ? `${j.nombres} ${j.apellidos}` : ""; };
     const a = card.dataset.a, b = card.dataset.b;
     if (e.target.closest("[data-unir]")) {
       if (!confirm(`¿Unir los registros de "${nombre(b)}" y "${nombre(a)}"?\n\nQuedará un solo registro con los datos más recientes, la confirmación más reciente y todos los permisos de ambos. Se puede deshacer.`)) return;
