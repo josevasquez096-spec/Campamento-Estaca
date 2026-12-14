@@ -137,9 +137,10 @@
       ok = marcar("telefono1", digits(val("telefono1")).length === 10) && ok;
       const t2 = val("telefono2");
       ok = marcar("telefono2", !t2 || digits(t2).length === 10) && ok;
-      const adulto = +val("edad") >= 18;
+      const nac = val("fecha_nacimiento");
+      const adulto = +val("edad") >= 18 || (!!nac && new Date(nac + "T00:00:00") <= new Date(2027 - 18, 0, 4));
       $("#aviso-adulto").hidden = !adulto;
-      if (adulto) { marcar("edad", false); $("#aviso-adulto").scrollIntoView({ behavior: "smooth", block: "center" }); return false; }
+      if (adulto) { marcar(+val("edad") >= 18 ? "edad" : "fecha_nacimiento", false); $("#aviso-adulto").scrollIntoView({ behavior: "smooth", block: "center" }); return false; }
       if (asiste()) {
         ok = marcar("barrio", !!val("barrio")) && ok;
         if (val("barrio") === "Otro") ok = marcar("barrio_otro", !!val("barrio_otro")) && ok;
