@@ -35,6 +35,7 @@ Página privada para líderes: `…/lideres.html` (no aparece enlazada en la pá
 - **Salud**: hoja de alergias, medicamentos y condiciones, para imprimir.
 - **Talleres**: inscritos por taller y bloque, con lista de nombres.
 - **Adultos**: inscritos, quiénes van, por rol, por día y en qué pueden ayudar; lista con datos y CSV. Botones **Pasar a adultos / Pasar a jóvenes** por si alguien quedó en el lugar equivocado.
+- **Borrar registros**: cada ficha (jóvenes y adultos) tiene **Borrar registro**. El registro deja de contar, el joven ya no puede buscarse ni actualizarlo, y queda en la sección **Borrados** (al final de la lista) donde se puede **Restaurar** o **Borrar para siempre** (pide escribir BORRAR; elimina también su confirmación y los permisos subidos).
 - **Duplicados**: jóvenes que parecen estar dos veces (p. ej. estaban en la lista del campamento pasado y se registraron otra vez como nuevos). Se detectan por nombre parecido (también escrito distinto: Ibelise/Ivelisse, González/Gonzales) más apellido, teléfono o fecha de nacimiento. Por cada par: **Unir registros** (queda uno solo con los datos más recientes, la confirmación más reciente y todos los permisos de ambos; el otro queda archivado y su teléfono sigue sirviendo para buscarse), **No son la misma persona** (el par no vuelve a salir) y **Deshacer** en "Uniones recientes".
 
 La clave es la contraseña de una cuenta compartida de Supabase Auth (`lideres@campamento-estaca.local`, configurada en `js/config.js`). La clave no está en el código. Supabase limita los intentos fallidos.

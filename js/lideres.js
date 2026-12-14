@@ -121,7 +121,7 @@
   async function cargar() {
     const d = await rpc("campamento_panel");
     const todos = d.jovenes || [];
-    datos = { ...d, todos, jovenes: todos.filter((j) => j.tipo !== "adulto"), adultos: todos.filter((j) => j.tipo === "adulto") };
+    datos = { ...d, todos, borrados: d.borrados || [], jovenes: todos.filter((j) => j.tipo !== "adulto"), adultos: todos.filter((j) => j.tipo === "adulto") };
     $("#actualizado").textContent = `Actualizado: ${new Date().toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })}`;
     llenarFiltroBarrio();
     pintarTodo();
@@ -142,7 +142,7 @@
   const telLink = (t) => { const d = String(t || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `<a class="tel" href="tel:+1${d}">${esc(t)}</a>` : esc(t || "—"); };
   const tieneSalud = (j) => tiene(alergias(j)) || tiene(medicamentos(j)) || (j.confirmacion && (tiene(j.confirmacion.dieta_especial) || tiene(j.confirmacion.condiciones) || tiene(j.confirmacion.otras_necesidades)));
 
-  function pintarTodo() { pintarResumen(); pintarLista(); pintarSalud(); pintarTalleres(); pintarAdultos(); pintarDuplicados(); }
+  function pintarTodo() { pintarResumen(); pintarLista(); pintarSalud(); pintarTalleres(); pintarAdultos(); pintarDuplicados(); pintarBorrados(); }
 
   // ---------------- Resumen ----------------
   function pintarResumen() {
@@ -249,7 +249,7 @@
         ["Respondió", c.actualizado ? esc(new Date(c.actualizado).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })) : "—"],
       ])}
       <h4 style="margin-top:16px">Permisos subidos</h4><p class="muted small" style="margin:0 0 6px">Verifica que tengan la firma del padre, madre o tutor.</p><div class="archivos">${arch || '<span class="muted small">Ninguno todavía</span>'}</div>
-      <div class="acciones"><button type="button" class="btn btn-ghost sm" data-tipo="adulto" data-id="${esc(j.id)}">Pasar a adultos</button></div></div>
+      <div class="acciones"><button type="button" class="btn btn-danger sm" data-borrar="${esc(j.id)}">Borrar registro</button><button type="button" class="btn btn-ghost sm" data-tipo="adulto" data-id="${esc(j.id)}">Pasar a adultos</button></div></div>
     </div>`;
   }
   function tarjeta(j, abierta = false) {
@@ -287,7 +287,7 @@
         ["Alergias", esc(alergias(j))], ["Medicamentos", esc(medicamentos(j))], ["Dieta", esc(c.dieta_especial)], ["Condiciones", esc(c.condiciones)],
       ])}</div></div>
       <div><h4>Emergencia</h4>${dl([["Contacto", esc(c.contacto_emergencia)], ["Teléfono", c.tel_emergencia ? telLink(c.tel_emergencia) : "—"]])}
-        <div class="acciones"><button type="button" class="btn btn-ghost sm" data-tipo="joven" data-id="${esc(j.id)}">Pasar a jóvenes</button></div></div>
+        <div class="acciones"><button type="button" class="btn btn-danger sm" data-borrar="${esc(j.id)}">Borrar registro</button><button type="button" class="btn btn-ghost sm" data-tipo="joven" data-id="${esc(j.id)}">Pasar a jóvenes</button></div></div>
     </div>`;
   }
   function adultosFiltrados() {
@@ -346,6 +346,58 @@
     b.disabled = true;
     try { await rpc("campamento_cambiar_tipo", { p_id: j.id, p_tipo: b.dataset.tipo }); await cargar(); toast(`Ahora está en ${destino}`); }
     catch (err) { toast(err.message, true); b.disabled = false; }
+  });
+
+  // ---------------- Borrar registros ----------------
+  function pintarBorrados() {
+    [["#borrados-jovenes", (j) => j.tipo !== "adulto"], ["#borrados-adultos", (j) => j.tipo === "adulto"]].forEach(([sel, f]) => {
+      const L = datos.borrados.filter(f), el = $(sel), abierto = el.open;
+      el.hidden = !L.length;
+      el.innerHTML = `<summary>Borrados (${L.length}) <span class="muted small">· se pueden restaurar</span></summary>` + L.map((j) =>
+        `<div class="fusion"><div><b>${esc(j.nombres)} ${esc(j.apellidos)}</b> <span class="muted small">· ${esc(barrioDe(j))} · borrado ${esc(fecha(j.borrado))}</span></div>
+          <div class="acciones-fila"><button type="button" class="btn btn-ghost sm" data-restaurar="${esc(j.id)}">Restaurar</button>
+          <button type="button" class="btn btn-danger sm" data-definitivo="${esc(j.id)}">Borrar para siempre</button></div></div>`).join("");
+      el.open = abierto;
+    });
+  }
+  async function borrarArchivos(j) {
+    const c = j.confirmacion || {};
+    const rutas = [...(c.permiso_medico || []), ...(c.autorizacion_imagen || [])];
+    if (!rutas.length) return true;
+    try {
+      const r = await fetch(`${C.supabaseUrl}/storage/v1/object/${C.bucket}`, {
+        method: "DELETE",
+        headers: { apikey: C.supabaseKey, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ prefixes: rutas }),
+      });
+      return r.ok;
+    } catch { return false; }
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-borrar], [data-restaurar], [data-definitivo]");
+    if (!b) return;
+    const id = b.dataset.borrar || b.dataset.restaurar || b.dataset.definitivo;
+    const j = [...datos.todos, ...datos.borrados].find((x) => x.id === id);
+    if (!j) return;
+    const n = `${j.nombres} ${j.apellidos}`;
+    if (b.dataset.borrar && !confirm(`¿Borrar el registro de ${n}?\n\nDeja de contar en el panel y el joven ya no podrá buscarse. Queda en "Borrados" y se puede restaurar.`)) return;
+    if (b.dataset.definitivo) {
+      const ok = prompt(`Vas a borrar PARA SIEMPRE a ${n}, con su confirmación y sus permisos subidos. No se puede deshacer.\n\nEscribe BORRAR para confirmar:`);
+      if (ok === null) return;
+      if (ok.trim().toUpperCase() !== "BORRAR") { toast("No se borró: no escribiste BORRAR.", true); return; }
+    }
+    b.disabled = true;
+    try {
+      if (b.dataset.borrar) await rpc("campamento_borrar", { p_id: id });
+      if (b.dataset.restaurar) await rpc("campamento_borrar", { p_id: id, p_restaurar: true });
+      let aviso = "";
+      if (b.dataset.definitivo) {
+        if (!(await borrarArchivos(j))) aviso = " (no se pudieron borrar sus archivos)";
+        await rpc("campamento_borrar_definitivo", { p_id: id });
+      }
+      await cargar();
+      toast(b.dataset.borrar ? `${n} pasó a Borrados` : b.dataset.restaurar ? `${n} fue restaurado` : `${n} fue borrado para siempre${aviso}`, !!aviso);
+    } catch (err) { toast(err.message, true); b.disabled = false; }
   });
 
   // ---------------- Salud ----------------
