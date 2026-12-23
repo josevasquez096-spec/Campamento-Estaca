@@ -267,6 +267,72 @@ a.tel:hover { text-decoration: underline; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .toast.err { background: var(--bad); }
 
+/* Pasar lista (día del campamento) */
+.tabs .count.pend { background: var(--warn); color: #fff; border-radius: 999px; padding: 1px 7px; font-weight: 600; }
+.lista-head { position: sticky; top: 56px; z-index: 5; background: var(--bg); padding: 8px 0 6px; box-shadow: 0 8px 8px -8px rgba(15, 23, 42, .12); }
+.prog { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.prog button {
+  font: inherit; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.2;
+}
+.prog button b { font-size: 20px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.prog .p-si b { color: var(--ok); }
+.prog .p-no b { color: var(--bad); }
+.prog button[aria-pressed="true"] { border-color: var(--brand-2); box-shadow: inset 0 0 0 1px var(--brand-2); color: var(--brand); background: var(--brand-soft); }
+.prog-bar { display: flex; height: 6px; border-radius: 99px; background: var(--neutral-soft); overflow: hidden; margin: 8px 0 6px; }
+.prog-bar i { display: block; height: 100%; transition: width .2s; }
+.prog-bar .b-si { background: var(--ok); }
+.prog-bar .b-no { background: var(--bad); }
+.sync { margin: 0; font-size: 12px; font-weight: 500; }
+.sync.ok { color: var(--ok); }
+.sync.ok::before { content: "✓ "; }
+.sync.warn { color: var(--warn); }
+.lista-acc { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 12px; flex-wrap: wrap; }
+
+.pase { display: grid; gap: 6px; }
+.pf {
+  display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; background: var(--surface);
+  border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.pf.m-si { background: var(--ok-soft); border-color: #bfe3cb; border-left-color: var(--ok); }
+.pf.m-no { background: var(--bad-soft); border-color: #f5c2c2; border-left-color: var(--bad); }
+.pf-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pf .nm { font-weight: 600; color: var(--ink); font-size: 15px; }
+.pf.m-no .nm { color: var(--ink-2); }
+.pf .sub { color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; }
+.pf .sub > span:not(:last-child)::after { content: "·"; margin: 0 6px; color: var(--line-2); }
+.pf-salud { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+.pf-btns { display: flex; gap: 8px; flex: none; }
+.mk {
+  width: 52px; height: 48px; border-radius: 10px; border: 1.5px solid var(--line-2); background: var(--surface);
+  font: 700 22px/1 Inter, system-ui, sans-serif; color: var(--line-2); cursor: pointer; transition: background .12s, color .12s, border-color .12s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.mk.si { color: #6fbf8a; }
+.mk.no { color: #e29a9a; }
+.mk.si:hover { color: var(--ok); border-color: var(--ok); }
+.mk.no:hover { color: var(--bad); border-color: var(--bad); }
+.mk.si[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+.mk.no[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+.rapido { padding: 18px 20px; margin-bottom: 14px; border-top: 3px solid var(--brand); }
+.rapido-head h2 { font-size: 16px; }
+.rapido-head p { margin: 4px 0 14px; }
+.rapido-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.rapido-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.parecidos { margin-top: 14px; background: var(--warn-soft); border: 1px solid #f3d9a8; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.parecidos p { margin: 0 0 6px; color: var(--ink-2); }
+.parecidos .par { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #f3d9a8; }
+@media (max-width: 560px) {
+  [data-panel="lista"] .filters select, [data-panel="lista"] .filters input { flex: 1 1 calc(50% - 4px); min-width: 0; }
+  [data-panel="lista"] .filters input[type=search] { flex-basis: 100%; }
+  .rapido-grid { grid-template-columns: 1fr; }
+  .lista-acc .btn-glow { flex: 1; }
+  .pf { padding-left: 12px; gap: 8px; }
+  .mk { width: 48px; height: 46px; }
+  .rapido-foot .btn { flex: 1; }
+}
+
 /* Impresión (hoja de salud) */
 @media print {
   body { background: #fff; font-size: 12px; }

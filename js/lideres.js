@@ -27,6 +27,9 @@
   }
   const guardarSesion = () => { try { sesion ? localStorage.setItem(CLAVE, JSON.stringify(sesion)) : localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } };
 
+  // Error de red (sin señal): lo marcado se guarda en el teléfono y se reintenta.
+  const sinRed = () => Object.assign(new Error("No hay conexión."), { red: true });
+
   // ---------------- Auth (Supabase GoTrue) ----------------
   async function auth(path, body, method = "POST", token) {
     let r;
@@ -36,7 +39,7 @@
         headers: { apikey: C.supabaseKey, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: body ? JSON.stringify(body) : undefined,
       });
-    } catch { throw new Error("No hay conexión."); }
+    } catch { throw sinRed(); }
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
       const m = d.error_description || d.msg || d.message || d.error || "Error";
@@ -59,7 +62,7 @@
     if (!sesion) throw new Error("Sesión cerrada.");
     if (Date.now() > sesion.expires_at - 60000) {
       try { tomarSesion(await auth("token?grant_type=refresh_token", { refresh_token: sesion.refresh_token })); }
-      catch { salir(); throw new Error("Tu sesión expiró. Entra de nuevo."); }
+      catch (e) { if (e.red) throw e; salir(); throw new Error("Tu sesión expiró. Entra de nuevo."); }
     }
     return sesion.access_token;
   }
@@ -72,7 +75,7 @@
         headers: { apikey: C.supabaseKey, Authorization: `Bearer ${t}`, "Content-Type": "application/json" },
         body: JSON.stringify(args || {}),
       });
-    } catch { throw new Error("No hay conexión."); }
+    } catch { throw sinRed(); }
     const d = await r.json().catch(() => null);
     if (r.status === 401) { salir(); throw new Error("Tu sesión expiró. Entra de nuevo."); }
     if (!r.ok) throw new Error((d && d.message) || "Algo salió mal.");
@@ -114,16 +117,20 @@
       await cargar();
       $("#scope").textContent = yo.barrio ? yo.barrio : "Toda la estaca";
       mostrar("panel");
+      let t = ""; try { t = sessionStorage.getItem("campamento-tab") || ""; } catch { /* */ }
+      if (t && $(`.tabs [data-tab="${t}"]`)) irTab(t);
+      sincronizar();
     } catch (e) {
       if (sesion) { toast(e.message, true); mostrar("acceso"); } // si salir() ya cerró sesión, ya está en acceso
     }
   }
   async function cargar() {
     const d = await rpc("campamento_panel");
-    const todos = d.jovenes || [];
+    const todos = aplicarCola(d.jovenes || []);
     datos = { ...d, todos, borrados: d.borrados || [], jovenes: todos.filter((j) => j.tipo !== "adulto"), adultos: todos.filter((j) => j.tipo === "adulto") };
     $("#actualizado").textContent = `Actualizado: ${new Date().toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })}`;
     llenarFiltroBarrio();
+    llenarBarriosPase();
     pintarTodo();
   }
   $("#btn-recargar").addEventListener("click", async (e) => {
@@ -140,9 +147,10 @@
   const barrioDe = (j) => j.barrio || (j.barrio_original ? `Sin barrio (${j.barrio_original})` : "Sin barrio");
   const nombreTaller = (id) => { const t = datos.talleres.find((x) => x.id === id); return t ? t.nombre : ""; };
   const telLink = (t) => { const d = String(t || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `<a class="tel" href="tel:+1${d}">${esc(t)}</a>` : esc(t || "—"); };
+  const origen = (j) => ({ web: "Nuevo: se registró en esta página", lider: "Añadido por un líder el día del campamento" }[j.fuente] || "Lista del campamento pasado (2026)");
   const tieneSalud = (j) => tiene(alergias(j)) || tiene(medicamentos(j)) || (j.confirmacion && (tiene(j.confirmacion.dieta_especial) || tiene(j.confirmacion.condiciones) || tiene(j.confirmacion.otras_necesidades)));
 
-  function pintarTodo() { pintarResumen(); pintarLista(); pintarSalud(); pintarTalleres(); pintarAdultos(); pintarDuplicados(); pintarBorrados(); }
+  function pintarTodo() { pintarResumen(); pintarPase(); pintarLista(); pintarSalud(); pintarTalleres(); pintarAdultos(); pintarDuplicados(); pintarBorrados(); }
 
   // ---------------- Resumen ----------------
   function pintarResumen() {
@@ -152,7 +160,7 @@
     const nNo = J.filter((j) => estado(j) === "no").length, nSin = J.filter((j) => estado(j) === "sin").length;
     const conMed = van.filter((j) => nMed(j)).length, conImg = van.filter((j) => nImg(j)).length;
     const k = [
-      ["Jóvenes en la lista", J.length, `${J.filter((j) => j.fuente !== "web").length} del campamento pasado · ${J.filter((j) => j.fuente === "web").length} nuevos`, "var(--brand)"],
+      ["Jóvenes en la lista", J.length, `${J.filter((j) => j.fuente === "excel").length} del campamento pasado · ${J.filter((j) => j.fuente !== "excel").length} nuevos`, "var(--brand)"],
       ["Confirmados (van)", van.length, `${pct(van.length, J.length)}% de la lista`, "var(--ok)", pct(van.length, J.length)],
       ["No van", nNo, `${pct(nNo, J.length)}% de la lista`, "var(--bad)"],
       ["Sin responder", nSin, "del campamento pasado, aún no confirman", "var(--line-2)"],
@@ -166,14 +174,15 @@
     const grupos = {};
     J.forEach((j) => { const b = j.barrio || "Sin barrio"; (grupos[b] = grupos[b] || []).push(j); });
     const orden = [...C.barrios, "Sin barrio"].filter((b) => grupos[b]).concat(Object.keys(grupos).filter((b) => !C.barrios.includes(b) && b !== "Sin barrio"));
+    const conLlegada = datos.todos.some((j) => j.llegada === "si");
     const fila = (nombre, L, cls = "") => {
       const v = L.filter((j) => estado(j) === "si");
       const comp = v.filter((j) => nMed(j) && nImg(j)).length;
       const pct = L.length ? (v.length / L.length) * 100 : 0;
       return `<tr class="${cls}"><td>${esc(nombre)}</td><td class="n">${L.length}</td><td><span class="minibar"><i style="width:${pct}%"></i></span>${v.length}</td>
-        <td class="n">${L.filter((j) => estado(j) === "no").length}</td><td class="n">${L.filter((j) => estado(j) === "sin").length}</td><td class="n">${comp} / ${v.length}</td></tr>`;
+        <td class="n">${L.filter((j) => estado(j) === "no").length}</td><td class="n">${L.filter((j) => estado(j) === "sin").length}</td><td class="n">${comp} / ${v.length}</td>${conLlegada ? `<td class="n">${L.filter((j) => j.llegada === "si").length}</td>` : ""}</tr>`;
     };
-    $("#tbl-barrios").innerHTML = `<thead><tr><th>Barrio</th><th class="n">En la lista</th><th>Van</th><th class="n">No van</th><th class="n">Sin responder</th><th class="n">Permisos completos</th></tr></thead>
+    $("#tbl-barrios").innerHTML = `<thead><tr><th>Barrio</th><th class="n">En la lista</th><th>Van</th><th class="n">No van</th><th class="n">Sin responder</th><th class="n">Permisos completos</th>${conLlegada ? `<th class="n">Llegaron</th>` : ""}</tr></thead>
       <tbody>${orden.map((b) => fila(b, grupos[b])).join("")}${orden.length > 1 ? fila("Total", J, "total") : ""}</tbody>`;
   }
 
@@ -210,6 +219,7 @@
   function chips(j) {
     const e = estado(j);
     const c = [`<span class="chip ${e}">${{ si: "Va", no: "No va", sin: "Sin responder" }[e]}</span>`];
+    if (llegada(j) === "si") c.push(`<span class="chip ok">Llegó</span>`);
     if (j.tipo === "adulto") {
       c.push(`<span class="chip nuevo">${esc(j.rol || "Adulto")}</span>`);
       if (tiene(medicamentos(j))) c.push(`<span class="chip med">Medicamentos</span>`);
@@ -231,7 +241,7 @@
       <div><h4>Datos</h4>${dl([
         ["Edad", j.edad ? esc(j.edad) + (j.confirmacion ? "" : " (en 2026)") : "—"], ["Género", esc(j.genero)], ["Barrio", esc(barrioDe(j))], ["Nacimiento", esc(j.fecha_nacimiento)],
         ["Celular", c.telefono_joven ? telLink(c.telefono_joven) : "—"], ["Correo", esc(c.correo)],
-        ["Origen", j.fuente === "web" ? "Nuevo: se registró en esta página" : "Lista del campamento pasado (2026)"],
+        ["Origen", origen(j)],
       ])}</div>
       <div><h4>Contacto</h4>${dl([
         ["Tutor", esc(j.tutor)], ["Tel. 1", telLink(j.telefono1)], ["Tel. 2", telLink(j.telefono2)],
@@ -257,7 +267,7 @@
     const t = j.tipo === "adulto" ? (c.dias && c.dias.length ? `Días: ${c.dias.join(", ")}` : "") : [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).join(" · ");
     return `<details class="joven"${abierta ? " open" : ""}><summary>
       <span class="nm">${esc(j.nombres)} ${esc(j.apellidos)}</span><span class="chips">${chips(j)}</span>
-      <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años${j.confirmacion ? "" : " (en 2026)"}</span>` : ""}${j.fuente === "web" ? `<span>Nuevo registro</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
+      <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años${j.confirmacion ? "" : " (en 2026)"}</span>` : ""}${j.fuente === "web" ? `<span>Nuevo registro</span>` : j.fuente === "lider" ? `<span>Añadido en el campamento</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
     </summary>${j.tipo === "adulto" ? detalleAdulto(j) : detalle(j)}</details>`;
   }
   function pintarLista() {
@@ -275,7 +285,7 @@
         ["Rol", esc(j.rol) || '<span class="muted">Sin indicar (se inscribió con el formulario de jóvenes)</span>'],
         ["Edad", esc(j.edad)], ["Género", esc(j.genero)], ["Barrio", esc(barrioDe(j))],
         ["Teléfono", telLink(j.telefono1)], ["Otro tel.", j.telefono2 ? telLink(j.telefono2) : "—"], ["Correo", esc(c.correo)],
-        ["Origen", j.fuente === "web" ? "Se inscribió en la página" : "Lista del campamento pasado (2026)"],
+        ["Origen", origen(j)],
       ])}</div>
       <div><h4>Participación</h4>${dl([
         ["Asistencia", { si: "Va", no: `No va${c.motivo_no_asiste ? ` (${esc(c.motivo_no_asiste)})` : ""}`, sin: "Sin responder" }[estado(j)]],
@@ -480,7 +490,7 @@
   const fecha = (f) => (f ? new Date(f).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" }) : "—");
   function columnaDup(j) {
     const c = j.confirmacion || {};
-    const etiqueta = j.fuente === "web" ? `Registro nuevo · ${esc(fecha(j.creado))}` : "Lista del campamento pasado (2026)";
+    const etiqueta = j.fuente === "web" ? `Registro nuevo · ${esc(fecha(j.creado))}` : j.fuente === "lider" ? `Añadido por un líder · ${esc(fecha(j.creado))}` : "Lista del campamento pasado (2026)";
     const tels = [j.telefono1, j.telefono2].filter(Boolean).map(telLink).join("<br>") || "—";
     const talleres = [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).map(esc).join("<br>");
     return `<div class="dup-col"><p class="dup-tag">${etiqueta}</p><h3>${esc(j.nombres)} ${esc(j.apellidos)}</h3>${dl([
@@ -537,8 +547,256 @@
     accion(b, "campamento_deshacer_fusion", { p_id: Number(b.dataset.deshacer) }, "Unión deshecha");
   });
 
+  // ---------------- Pasar lista (día del campamento) ----------------
+  // Lo marcado se aplica al instante en pantalla y se guarda en el teléfono (cola) hasta que
+  // el servidor lo recibe: si no hay señal, se reintenta solo.
+  const COLA = "campamento-lista-cola";
+  let cola = { marcas: {}, nuevos: [] };
+  try { cola = { marcas: {}, nuevos: [], ...JSON.parse(localStorage.getItem(COLA) || "{}") }; } catch { /* */ }
+  const guardarCola = () => { try { localStorage.setItem(COLA, JSON.stringify(cola)); } catch { /* */ } };
+  const pendientes = () => Object.keys(cola.marcas).length + cola.nuevos.length;
+  const llegada = (j) => j.llegada || "";
+  let verPase = "todos", sincronizando = false, ultimoError = "";
+
+  function registroLocal(n) {
+    const d = n.datos, edad = Number(d.edad) || null;
+    const t = d.tel_tutor || d.telefono || null;
+    return {
+      id: n.id, nombres: d.nombres, apellidos: d.apellidos, edad, genero: d.genero || null, barrio: d.barrio || null,
+      tutor: d.tutor || null, telefono1: t, telefono2: d.tel_tutor && d.telefono ? d.telefono : null,
+      alergias: d.alergias || null, medicamentos: d.medicamentos || null, fuente: "lider", creado: n.ts,
+      tipo: edad >= 18 ? "adulto" : "joven", llegada: "si", llegada_hora: n.ts, _local: true,
+      confirmacion: { asistira: true, alergias: d.alergias || null, medicamentos: d.medicamentos || null,
+        contacto_emergencia: d.tutor || null, tel_emergencia: d.tel_tutor || null, permiso_medico: [], autorizacion_imagen: [] },
+    };
+  }
+  function aplicarCola(lista) {
+    const ids = new Set(lista.map((j) => j.id));
+    cola.nuevos.filter((n) => !ids.has(n.id)).forEach((n) => lista.push(registroLocal(n)));
+    lista.forEach((j) => {
+      const m = cola.marcas[j.id];
+      if (m) { j.llegada = m.estado || null; j.llegada_hora = m.estado ? m.ts : null; }
+    });
+    return lista;
+  }
+  function repartir() {
+    datos.jovenes = datos.todos.filter((j) => j.tipo !== "adulto");
+    datos.adultos = datos.todos.filter((j) => j.tipo === "adulto");
+  }
+
+  async function sincronizar() {
+    if (sincronizando || !sesion || !pendientes()) { pintarSync(); return; }
+    sincronizando = true; pintarSync();
+    try {
+      for (const n of [...cola.nuevos]) {
+        try {
+          const r = await rpc("campamento_agregar_rapido", { p_id: n.id, p_datos: n.datos });
+          const j = datos.todos.find((x) => x.id === n.id);
+          if (j) { j._local = false; if (r && r.tipo) j.tipo = r.tipo; }
+        } catch (e) {
+          if (e.red || !sesion) throw e;
+          toast(`No se pudo añadir a ${n.datos.nombres} ${n.datos.apellidos}: ${e.message}`, true);
+          datos.todos = datos.todos.filter((x) => x.id !== n.id);
+        }
+        cola.nuevos = cola.nuevos.filter((x) => x.id !== n.id);
+        guardarCola();
+      }
+      repartir();
+      const enviadas = Object.entries(cola.marcas);
+      if (enviadas.length) {
+        await rpc("campamento_pasar_lista", { p_marcas: enviadas.map(([id, m]) => ({ id, estado: m.estado || "", ts: m.ts })) });
+        enviadas.forEach(([id, m]) => { if (cola.marcas[id] && cola.marcas[id].ts === m.ts) delete cola.marcas[id]; });
+        guardarCola();
+      }
+      ultimoError = "";
+    } catch (e) {
+      ultimoError = e.red ? "red" : e.message;
+    } finally {
+      sincronizando = false;
+      pintarPase();
+    }
+  }
+  setInterval(() => { if (pendientes()) sincronizar(); }, 15000);
+  window.addEventListener("online", () => sincronizar());
+
+  function pintarSync() {
+    const n = pendientes(), el = $("#l-sync"), badge = $("#n-cola");
+    badge.hidden = !n; badge.textContent = n;
+    if (!el) return;
+    if (!n) { el.className = "sync ok"; el.textContent = "Todo guardado"; return; }
+    el.className = "sync warn";
+    el.textContent = sincronizando ? `Guardando ${n} cambio${n > 1 ? "s" : ""}…`
+      : ultimoError === "red" ? `Sin señal: ${n} cambio${n > 1 ? "s" : ""} guardado${n > 1 ? "s" : ""} en este teléfono. Se enviarán solos cuando vuelva la conexión. No cierres la página.`
+      : ultimoError ? `${n} cambio${n > 1 ? "s" : ""} sin enviar (${ultimoError}). Se reintentará solo.`
+      : `${n} cambio${n > 1 ? "s" : ""} por enviar…`;
+  }
+
+  function llenarBarriosPase() {
+    const presentes = [...new Set(datos.todos.map((j) => j.barrio || "Sin barrio"))];
+    const opts = [...C.barrios.filter((b) => presentes.includes(b)), ...presentes.filter((b) => !C.barrios.includes(b)).sort()];
+    const sel = $("#l-barrio");
+    const prev = sel.value || (() => { try { return localStorage.getItem("campamento-lista-barrio") || ""; } catch { return ""; } })();
+    sel.innerHTML = `<option value="">Todos los barrios</option>` + opts.map((b) => `<option>${esc(b)}</option>`).join("");
+    sel.value = opts.includes(prev) ? prev : "";
+    const rb = $("#r-barrio"), rprev = rb.value;
+    rb.innerHTML = `<option value="">—</option>` + [...C.barrios, "Estaca", "Otro"].map((b) => `<option>${esc(b)}</option>`).join("");
+    rb.value = rprev;
+  }
+  const nombreDe = (j) => `${j.nombres || ""} ${j.apellidos || ""}`.trim();
+  const hora = (t) => (t ? new Date(t).toLocaleTimeString("es-DO", { hour: "numeric", minute: "2-digit" }) : "");
+
+  function base() {
+    const b = $("#l-barrio").value, tipo = $("#l-tipo").value;
+    return datos.todos.filter((j) => (tipo === "todos" || (tipo === "adulto") === (j.tipo === "adulto")) && (!b || (j.barrio || "Sin barrio") === b));
+  }
+  function delPase() {
+    const q = norm($("#l-q").value.trim());
+    const soloVan = $("#l-quien").value === "van";
+    return base()
+      .filter((j) => (q ? norm(nombreDe(j) + " " + (j.tutor || "")).includes(q) : !soloVan || estado(j) === "si" || llegada(j)))
+      .sort((a, b) => norm(nombreDe(a)).localeCompare(norm(nombreDe(b))));
+  }
+  function pintarPase() {
+    pintarSync();
+    if (!$("#l-filas")) return;
+    const L = delPase();
+    const n = { si: 0, no: 0, "": 0 };
+    L.forEach((j) => n[llegada(j)]++);
+    const tot = L.length || 1;
+    $("#l-prog").innerHTML = [["todos", "Todos", L.length], ["", "Pendientes", n[""]], ["si", "Llegaron", n.si], ["no", "No vinieron", n.no]]
+      .map(([v, t, c]) => `<button type="button" class="p-${v || "pend"}" data-ver="${v}" aria-pressed="${verPase === v}"><b>${c}</b>${t}</button>`).join("");
+    $("#l-bar").innerHTML = `<i class="b-si" style="width:${(n.si / tot) * 100}%"></i><i class="b-no" style="width:${(n.no / tot) * 100}%"></i>`;
+    const V = verPase === "todos" ? L : L.filter((j) => llegada(j) === verPase);
+    const todos = !$("#l-barrio").value;
+    $("#l-filas").innerHTML = V.length ? V.map((j) => {
+      const e = llegada(j), med = tiene(medicamentos(j)), ale = tiene(alergias(j));
+      const sub = [
+        todos ? esc(j.barrio || "Sin barrio") : "",
+        j.edad ? `${esc(j.edad)} años` : "",
+        j.tipo === "adulto" && $("#l-tipo").value === "todos" ? "Adulto" : "",
+        estado(j) === "si" ? "" : estado(j) === "no" ? "Dijo que no iba" : "No confirmó",
+        e === "si" && j.llegada_hora ? `Llegó ${hora(j.llegada_hora)}` : "",
+        j._local ? "Sin enviar" : j.fuente === "lider" ? "Añadido hoy" : "",
+      ].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
+      return `<div class="pf ${e ? "m-" + e : ""}" data-id="${esc(j.id)}">
+        <div class="pf-info">
+          <span class="nm">${esc(nombreDe(j))}</span>
+          <span class="sub">${sub}</span>
+          ${med || ale ? `<span class="pf-salud">${med ? `<span class="chip med">Medicamentos</span>` : ""}${ale ? `<span class="chip falta">Alergias</span>` : ""}</span>` : ""}
+        </div>
+        <div class="pf-btns">
+          <button type="button" class="mk si" data-marca="si" aria-pressed="${e === "si"}" aria-label="Llegó: ${esc(nombreDe(j))}">✓</button>
+          <button type="button" class="mk no" data-marca="no" aria-pressed="${e === "no"}" aria-label="No vino: ${esc(nombreDe(j))}">✗</button>
+        </div>
+      </div>`;
+    }).join("") : `<div class="vacio">${$("#l-q").value.trim() ? "Nadie con ese nombre. Si no está en la lista, añádelo con el botón de arriba." : "No hay nadie en esta vista."}</div>`;
+  }
+
+  function marcar(id, estadoNuevo) {
+    const j = datos.todos.find((x) => x.id === id);
+    if (!j) return;
+    const ts = new Date().toISOString();
+    j.llegada = estadoNuevo || null; j.llegada_hora = estadoNuevo ? ts : null;
+    cola.marcas[id] = { estado: estadoNuevo, ts };
+    guardarCola();
+    pintarPase();
+    sincronizar();
+  }
+  $("#l-filas").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-marca]");
+    if (!b) return;
+    const fila = b.closest("[data-id]"), j = datos.todos.find((x) => x.id === fila.dataset.id);
+    if (j) marcar(j.id, llegada(j) === b.dataset.marca ? "" : b.dataset.marca);
+  });
+  $("#l-prog").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ver]");
+    if (b) { verPase = b.dataset.ver; pintarPase(); }
+  });
+  ["#l-tipo", "#l-quien"].forEach((s) => $(s).addEventListener("change", pintarPase));
+  $("#l-barrio").addEventListener("change", (e) => {
+    try { localStorage.setItem("campamento-lista-barrio", e.target.value); } catch { /* */ }
+    pintarPase();
+  });
+  $("#l-q").addEventListener("input", pintarPase);
+  $("#btn-csv-lista").addEventListener("click", () => {
+    const b = $("#l-barrio").value;
+    csv(`asistencia${b ? "-" + b.toLowerCase().replace(/\s+/g, "-") : ""}.csv`,
+      ["Nombres", "Apellidos", "Tipo", "Edad", "Barrio", "Asistencia", "Hora de llegada", "Confirmó", "Tutor", "Teléfono", "Medicamentos", "Alergias"],
+      delPase().map((j) => [j.nombres, j.apellidos, j.tipo === "adulto" ? "Adulto" : "Joven", j.edad, j.barrio || "", { si: "Llegó", no: "No vino", "": "Pendiente" }[llegada(j)],
+        llegada(j) === "si" ? hora(j.llegada_hora) : "", { si: "Va", no: "No va", sin: "Sin responder" }[estado(j)], j.tutor || "", j.telefono1 || "",
+        tiene(medicamentos(j)) ? medicamentos(j) : "", tiene(alergias(j)) ? alergias(j) : ""]));
+  });
+
+  // Actualiza sola cada 30 s mientras la lista está abierta (por si otro líder marca en su teléfono).
+  setInterval(async () => {
+    if (!sesion || $("#panel").hidden || document.hidden || $('.tab[data-panel="lista"]').hidden) return;
+    try { await sincronizar(); await cargar(); } catch { /* sin señal: se reintenta luego */ }
+  }, 30000);
+
+  // ---- Añadir en el momento ----
+  const fr = $("#f-rapido");
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+    : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+  function abrirRapido(abrir = true) {
+    fr.hidden = !abrir; $("#btn-rapido").hidden = abrir;
+    $("#r-msg").textContent = "";
+    if (abrir) {
+      if (!fr.barrio.value) fr.barrio.value = $("#l-barrio").value && [...fr.barrio.options].some((o) => o.value === $("#l-barrio").value) ? $("#l-barrio").value : "";
+      fr.nombres.focus();
+    }
+  }
+  $("#btn-rapido").addEventListener("click", () => abrirRapido(true));
+  $("#btn-rapido-cerrar").addEventListener("click", () => { fr.reset(); $("#r-parecidos").hidden = true; abrirRapido(false); });
+
+  // Mientras escribe el nombre, muestra si ya está en la lista (para no duplicarlo).
+  function parecidos() {
+    const t = norm(`${fr.nombres.value} ${fr.apellidos.value}`).split(/\s+/).filter((x) => x.length >= 3);
+    const box = $("#r-parecidos");
+    if (!t.length) { box.hidden = true; return; }
+    const m = datos.todos.filter((j) => { const n = norm(nombreDe(j)); return t.every((x) => n.includes(x)); }).slice(0, 4);
+    box.hidden = !m.length;
+    box.innerHTML = m.length ? `<p><b>¿Ya está en la lista?</b> Si es una de estas personas, márcala en vez de añadirla de nuevo:</p>` + m.map((j) =>
+      `<div class="par"><span><b>${esc(nombreDe(j))}</b> <span class="muted">· ${esc(j.barrio || "Sin barrio")}${j.edad ? ` · ${esc(j.edad)} años` : ""}${llegada(j) === "si" ? " · ya llegó" : ""}</span></span>
+        ${llegada(j) === "si" ? "" : `<button type="button" class="btn btn-ghost sm" data-ya="${esc(j.id)}">Marcar que llegó</button>`}</div>`).join("") : "";
+  }
+  fr.nombres.addEventListener("input", parecidos);
+  fr.apellidos.addEventListener("input", parecidos);
+  $("#r-parecidos").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ya]");
+    if (!b) return;
+    const j = datos.todos.find((x) => x.id === b.dataset.ya);
+    marcar(b.dataset.ya, "si");
+    toast(`${j ? nombreDe(j) : "Marcado"}: llegó`);
+    fr.reset(); $("#r-parecidos").hidden = true; abrirRapido(false);
+  });
+
+  fr.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = (k) => fr[k].value.trim();
+    const dig = (k) => v(k).replace(/\D/g, "");
+    const err = (m, k) => { $("#r-msg").textContent = m; if (k) fr[k].focus(); };
+    if (!v("nombres")) return err("Escribe el nombre.", "nombres");
+    if (!v("apellidos")) return err("Escribe el apellido.", "apellidos");
+    if (v("telefono") && dig("telefono").length !== 10) return err("El teléfono del joven debe tener 10 dígitos.", "telefono");
+    if (v("tel_tutor") && dig("tel_tutor").length !== 10) return err("El teléfono del tutor debe tener 10 dígitos.", "tel_tutor");
+    const datosN = {};
+    ["nombres", "apellidos", "edad", "genero", "barrio", "telefono", "tutor", "tel_tutor", "alergias", "medicamentos"].forEach((k) => { if (v(k)) datosN[k] = v(k); });
+    const n = { id: uuid(), datos: { ...datosN, ts: new Date().toISOString() }, ts: new Date().toISOString() };
+    cola.nuevos.push(n);
+    guardarCola();
+    const j = registroLocal(n);
+    datos.todos.push(j); repartir();
+    llenarFiltroBarrio(); llenarBarriosPase(); pintarTodo();
+    toast(`${nombreDe(j)} añadido y marcado como que llegó${j.tipo === "adulto" ? " (en Adultos)" : ""}`);
+    const barrio = fr.barrio.value;
+    fr.reset(); fr.barrio.value = barrio; $("#r-parecidos").hidden = true; $("#r-msg").textContent = "";
+    abrirRapido(false);
+    sincronizar();
+  });
+
   // ---------------- Pestañas ----------------
   function irTab(nombre) {
+    try { sessionStorage.setItem("campamento-tab", nombre); } catch { /* */ }
     $$(".tabs [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === nombre)));
     $$(".tab").forEach((p) => (p.hidden = p.dataset.panel !== nombre));
   }

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lideres.css?v=2026121401">
+  <link rel="stylesheet" href="css/lideres.css?v=2026122301">
 </head>
 <body class="panel">
 
@@ -50,6 +50,7 @@
 
       <nav class="tabs" role="tablist">
         <button role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
+        <button role="tab" data-tab="lista">Pasar lista<span class="count pend" id="n-cola" hidden></span></button>
         <button role="tab" data-tab="jovenes">Jóvenes</button>
         <button role="tab" data-tab="salud">Salud</button>
         <button role="tab" data-tab="talleres">Talleres</button>
@@ -65,6 +66,62 @@
           <h2>Resumen por barrio</h2>
           <div class="table-scroll"><table class="tbl" id="tbl-barrios"></table></div>
         </div>
+      </div>
+
+      <!-- Pasar lista (día del campamento) -->
+      <div class="tab" data-panel="lista" hidden>
+        <div class="filters">
+          <select id="l-barrio" aria-label="Barrio"></select>
+          <select id="l-tipo" aria-label="Quiénes">
+            <option value="joven">Jóvenes</option>
+            <option value="adulto">Adultos y líderes</option>
+            <option value="todos">Jóvenes y adultos</option>
+          </select>
+          <select id="l-quien" aria-label="Mostrar">
+            <option value="van">Los que confirmaron que van</option>
+            <option value="todos">Toda la lista (también sin confirmar)</option>
+          </select>
+          <input id="l-q" type="search" placeholder="Buscar nombre" aria-label="Buscar nombre">
+        </div>
+        <div class="lista-head">
+          <div class="prog" id="l-prog" role="group" aria-label="Ver"></div>
+          <div class="prog-bar" id="l-bar"></div>
+          <p class="sync" id="l-sync" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="lista-acc">
+          <button type="button" class="btn btn-glow" id="btn-rapido">+ Añadir joven en el momento</button>
+          <button type="button" class="btn btn-ghost sm" id="btn-csv-lista">Exportar CSV</button>
+        </div>
+
+        <form id="f-rapido" class="card rapido" hidden novalidate autocomplete="off">
+          <div class="rapido-head">
+            <h2>Añadir en el momento</h2>
+            <p class="muted small">Queda en la lista y marcado como que llegó. Si tiene 18 años o más, pasa a Adultos.</p>
+          </div>
+          <div class="rapido-grid">
+            <label>Nombres * <input name="nombres" required></label>
+            <label>Apellidos * <input name="apellidos" required></label>
+            <label>Edad <input name="edad" type="number" min="5" max="99" inputmode="numeric"></label>
+            <label>Género
+              <select name="genero"><option value="">—</option><option>Masculino</option><option>Femenino</option></select>
+            </label>
+            <label>Barrio <select name="barrio" id="r-barrio"></select></label>
+            <label>Teléfono del joven <input name="telefono" type="tel" inputmode="tel" placeholder="809-000-0000"></label>
+            <label>Tutor (padre, madre o encargado) <input name="tutor"></label>
+            <label>Teléfono del tutor <input name="tel_tutor" type="tel" inputmode="tel" placeholder="809-000-0000"></label>
+            <label>Alergias <input name="alergias" placeholder="Opcional"></label>
+            <label>Medicamentos <input name="medicamentos" placeholder="Opcional"></label>
+          </div>
+          <div class="parecidos" id="r-parecidos" hidden></div>
+          <p class="auth-msg err" id="r-msg" role="alert"></p>
+          <div class="rapido-foot">
+            <button type="button" class="btn btn-ghost" id="btn-rapido-cerrar">Cancelar</button>
+            <button type="submit" class="btn btn-glow">Añadir y marcar que llegó</button>
+          </div>
+        </form>
+
+        <div id="l-filas" class="pase"></div>
       </div>
 
       <!-- Jóvenes -->
@@ -147,6 +204,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="js/config.js?v=2026121401"></script>
-  <script src="js/lideres.js?v=2026121401"></script>
+  <script src="js/lideres.js?v=2026122301"></script>
 </body>
 </html>
