@@ -235,8 +235,9 @@
   const dl = (pares) => `<dl>${pares.filter(([, v]) => v !== undefined).map(([k, v]) => `<dt>${k}</dt><dd>${v || "—"}</dd>`).join("")}</dl>`;
   function detalle(j) {
     const c = j.confirmacion || {};
-    const archivos = (tipo, etiqueta) => (c[tipo] || []).map((p, i) => `<button type="button" data-ruta="${esc(p)}">${etiqueta}${(c[tipo] || []).length > 1 ? ` (${i + 1})` : ""} ↗</button>`).join("");
+    const archivos = (tipo, etiqueta) => (c[tipo] || []).map((p, i) => `<span class="archivo"><button type="button" data-ruta="${esc(p)}">${etiqueta}${(c[tipo] || []).length > 1 ? ` (${i + 1})` : ""} ↗</button><button type="button" class="quitar" data-quitar="${esc(p)}" data-id="${esc(j.id)}" title="Quitar este archivo" aria-label="Quitar ${etiqueta}">✕</button></span>`).join("");
     const arch = archivos("permiso_medico", "Permiso médico") + archivos("autorizacion_imagen", "Autorización imagen");
+    const subir = (tipo, etiqueta) => `<label class="btn btn-ghost sm subir">+ ${etiqueta}<input type="file" accept="image/*,application/pdf" multiple data-subir="${tipo}" data-id="${esc(j.id)}"></label>`;
     return `<div class="detalle">
       <div><h4>Datos</h4>${dl([
         ["Edad", j.edad ? esc(j.edad) + (j.confirmacion ? "" : " (en 2026)") : "—"], ["Género", esc(j.genero)], ["Barrio", esc(barrioDe(j))], ["Nacimiento", esc(j.fecha_nacimiento)],
@@ -256,10 +257,12 @@
         ["Asistencia", { si: "Va", no: `No va${c.motivo_no_asiste ? ` (${esc(c.motivo_no_asiste)})` : ""}`, sin: "Sin responder" }[estado(j)]],
         ["Taller 9:00", esc(nombreTaller(c.taller_bloque1))], ["Taller 10:00", esc(nombreTaller(c.taller_bloque2))],
         ["Normas", c.acepta_normas ? "Aceptadas" : "—"], ["Comentarios", esc(c.comentarios)],
-        ["Respondió", c.actualizado ? esc(new Date(c.actualizado).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })) : "—"],
+        ["Respondió", c.actualizado ? esc(new Date(c.actualizado).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" })) + (c.actualizado_por === "lider" ? " · lo registró un líder" : "") : "—"],
       ])}
       <h4 style="margin-top:16px">Permisos subidos</h4><p class="muted small" style="margin:0 0 6px">Verifica que tengan la firma del padre, madre o tutor.</p><div class="archivos">${arch || '<span class="muted small">Ninguno todavía</span>'}</div>
-      <div class="acciones"><button type="button" class="btn btn-danger sm" data-borrar="${esc(j.id)}">Borrar registro</button><button type="button" class="btn btn-ghost sm" data-tipo="adulto" data-id="${esc(j.id)}">Pasar a adultos</button></div></div>
+      ${j.confirmacion ? `<div class="subir-fila">${subir("permiso_medico", "Subir permiso médico")}${subir("autorizacion_imagen", "Subir autorización de imagen")}</div>`
+        : `<p class="muted small" style="margin:8px 0 0">Para subir permisos, primero confirma su asistencia.</p>`}
+      <div class="acciones"><button type="button" class="btn btn-glow sm" data-editar="${esc(j.id)}">${j.confirmacion ? "Editar datos" : "Confirmar asistencia"}</button><button type="button" class="btn btn-danger sm" data-borrar="${esc(j.id)}">Borrar registro</button><button type="button" class="btn btn-ghost sm" data-tipo="adulto" data-id="${esc(j.id)}">Pasar a adultos</button></div></div>
     </div>`;
   }
   function tarjeta(j, abierta = false) {
@@ -297,7 +300,7 @@
         ["Alergias", esc(alergias(j))], ["Medicamentos", esc(medicamentos(j))], ["Dieta", esc(c.dieta_especial)], ["Condiciones", esc(c.condiciones)],
       ])}</div></div>
       <div><h4>Emergencia</h4>${dl([["Contacto", esc(c.contacto_emergencia)], ["Teléfono", c.tel_emergencia ? telLink(c.tel_emergencia) : "—"]])}
-        <div class="acciones"><button type="button" class="btn btn-danger sm" data-borrar="${esc(j.id)}">Borrar registro</button><button type="button" class="btn btn-ghost sm" data-tipo="joven" data-id="${esc(j.id)}">Pasar a jóvenes</button></div></div>
+        <div class="acciones"><button type="button" class="btn btn-glow sm" data-editar="${esc(j.id)}">${j.confirmacion ? "Editar datos" : "Confirmar asistencia"}</button><button type="button" class="btn btn-danger sm" data-borrar="${esc(j.id)}">Borrar registro</button><button type="button" class="btn btn-ghost sm" data-tipo="joven" data-id="${esc(j.id)}">Pasar a jóvenes</button></div></div>
     </div>`;
   }
   function adultosFiltrados() {
@@ -792,6 +795,177 @@
     fr.reset(); fr.barrio.value = barrio; $("#r-parecidos").hidden = true; $("#r-msg").textContent = "";
     abrirRapido(false);
     sincronizar();
+  });
+
+  // ---------------- Confirmar / editar datos y subir permisos (por el líder) ----------------
+  const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif", pdf: "application/pdf" };
+  async function prepararArchivo(file) {
+    const ext = (String(file.name).split(".").pop() || "").toLowerCase();
+    const type = file.type || MIME[ext] || "";
+    if (!Object.values(MIME).includes(type)) throw new Error(`“${file.name}” no es una foto ni un PDF.`);
+    if (/^image\/(jpeg|png|webp)$/.test(type) && file.size > 1.2e6) {
+      try {
+        const bmp = await createImageBitmap(file);
+        const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+        cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+        const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.85));
+        if (blob && blob.size < file.size) return { blob, type: "image/jpeg", ext: "jpg" };
+      } catch { /* si falla, se sube el original */ }
+    }
+    if (file.size > 10 * 1024 * 1024) throw new Error(`“${file.name}” pesa más de 10 MB.`);
+    return { blob: file, type, ext: Object.keys(MIME).find((k) => MIME[k] === type) || ext };
+  }
+  // Sube los archivos y los añade a la ficha. Devuelve cuántos subió.
+  async function subirPermisos(id, tipo, files, alAvanzar) {
+    const rutas = [];
+    for (let i = 0; i < files.length; i++) {
+      if (alAvanzar) alAvanzar(i + 1, files.length);
+      const p = await prepararArchivo(files[i]);
+      const ruta = `${id}/${tipo}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${p.ext}`;
+      let r;
+      try {
+        r = await fetch(`${C.supabaseUrl}/storage/v1/object/${C.bucket}/${ruta}`, {
+          method: "POST", headers: { apikey: C.supabaseKey, Authorization: `Bearer ${await token()}`, "Content-Type": p.type, "x-upsert": "false" }, body: p.blob,
+        });
+      } catch { throw sinRed(); }
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.message || d.error || "No se pudo subir el archivo."); }
+      rutas.push(ruta);
+    }
+    if (rutas.length) await rpc("campamento_lider_adjuntar", { p_id: id, p_tipo: tipo, p_rutas: rutas });
+    return rutas.length;
+  }
+  // Recarga y deja abierta la ficha en la que estaba el líder.
+  async function recargarAbierta(id) {
+    await cargar();
+    const b = $(`.tab:not([hidden]) [data-editar="${CSS.escape(id)}"]`);
+    const d = b && b.closest("details");
+    if (d) { d.open = true; d.scrollIntoView({ block: "nearest" }); }
+  }
+
+  const fe = $("#f-editar"), dlg = $("#dlg-editar");
+  let editando = null;
+  function opcionesTaller(bloque, actual) {
+    return `<option value="">Sin elegir todavía</option>` + datos.talleres.map((t) => {
+      const usados = Number(t[`bloque${bloque}`]) || 0;
+      const quedan = (Number(t.cupo) || 0) - usados + (actual === t.id ? 1 : 0);
+      const lleno = quedan <= 0 && actual !== t.id;
+      return `<option value="${esc(t.id)}"${lleno ? " disabled" : ""}>${esc(t.nombre)} — ${lleno ? "lleno" : `quedan ${quedan}`}</option>`;
+    }).join("");
+  }
+  function pintarEstadoForm() {
+    const va = fe.asistira.value === "true", joven = editando && editando.tipo !== "adulto";
+    $$(".solo-va", fe).forEach((x) => (x.hidden = !va));
+    $$(".solo-joven", fe).forEach((x) => { if (!joven) x.hidden = true; });
+    $$(".solo-no", fe).forEach((x) => (x.hidden = fe.asistira.value !== "false"));
+  }
+  function abrirEditar(j) {
+    editando = j;
+    const c = j.confirmacion || {};
+    fe.reset();
+    $("#ed-titulo").textContent = j.confirmacion ? "Editar datos" : "Confirmar asistencia";
+    $("#ed-sub").textContent = `${j.nombres} ${j.apellidos} · ${barrioDe(j)}${j.tipo === "adulto" ? " · Adulto" : ""}`;
+    $("#ed-aviso-edad").hidden = !!j.confirmacion || j.fuente !== "excel";
+    $("#ed-barrio").innerHTML = `<option value="">—</option>` + [...new Set([...C.barrios, "Estaca", "Otro", ...(j.barrio ? [j.barrio] : [])])].map((b) => `<option>${esc(b)}</option>`).join("");
+    fe.taller_bloque1.innerHTML = opcionesTaller(1, c.taller_bloque1);
+    fe.taller_bloque2.innerHTML = opcionesTaller(2, c.taller_bloque2);
+    const val = {
+      asistira: j.confirmacion ? String(!!c.asistira) : "true", motivo_no_asiste: c.motivo_no_asiste,
+      nombres: j.nombres, apellidos: j.apellidos, edad: j.edad, fecha_nacimiento: j.fecha_nacimiento, genero: j.genero, barrio: j.barrio,
+      tutor: j.tutor, telefono1: j.telefono1, telefono2: j.telefono2, telefono_joven: c.telefono_joven,
+      contacto_emergencia: c.contacto_emergencia || (j.confirmacion ? "" : j.tutor), tel_emergencia: c.tel_emergencia || (j.confirmacion ? "" : j.telefono1),
+      alergias: alergias(j), medicamentos: medicamentos(j), autoadministra: c.autoadministra == null ? "" : String(c.autoadministra),
+      dieta_especial: c.dieta_especial, condiciones: c.condiciones, taller_bloque1: c.taller_bloque1, taller_bloque2: c.taller_bloque2, comentarios: c.comentarios,
+    };
+    Object.entries(val).forEach(([k, v]) => {
+      const el = fe.elements[k];
+      if (!el) return;
+      if (el instanceof RadioNodeList) el.value = v; else el.value = v ?? "";
+    });
+    $("#ed-msg").textContent = "";
+    pintarEstadoForm();
+    dlg.showModal();
+    $(".dlg-body", fe).scrollTop = 0;
+  }
+  fe.addEventListener("change", (e) => { if (e.target.name === "asistira") pintarEstadoForm(); });
+  $$("[data-cerrar]", dlg).forEach((b) => b.addEventListener("click", () => dlg.close()));
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-editar]");
+    if (!b) return;
+    const j = datos.todos.find((x) => x.id === b.dataset.editar);
+    if (j) abrirEditar(j);
+  });
+  fe.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const j = editando, msgEd = $("#ed-msg");
+    const v = (k) => String(fe.elements[k].value || "").trim();
+    const err = (m, k) => { msgEd.textContent = m; if (k) fe.elements[k].focus(); };
+    if (!fe.asistira.value) return err("Marca si va o no va.");
+    if (!v("nombres")) return err("Escribe el nombre.", "nombres");
+    if (!v("apellidos")) return err("Escribe el apellido.", "apellidos");
+    for (const [k, t] of [["telefono1", "teléfono 1"], ["telefono2", "teléfono 2"], ["telefono_joven", "celular del joven"], ["tel_emergencia", "teléfono de emergencia"]])
+      if (v(k) && v(k).replace(/\D/g, "").length !== 10) return err(`El ${t} debe tener 10 dígitos.`, k);
+    const va = fe.asistira.value === "true";
+    if (va && j.tipo !== "adulto" && v("taller_bloque1") && v("taller_bloque1") === v("taller_bloque2")) return err("Elige dos talleres diferentes.", "taller_bloque2");
+    const d = { asistira: va };
+    ["motivo_no_asiste", "nombres", "apellidos", "edad", "fecha_nacimiento", "genero", "barrio", "tutor", "telefono1", "telefono2", "telefono_joven",
+      "contacto_emergencia", "tel_emergencia", "alergias", "medicamentos", "autoadministra", "dieta_especial", "condiciones", "comentarios"].forEach((k) => (d[k] = v(k)));
+    if (j.tipo !== "adulto") { d.taller_bloque1 = v("taller_bloque1"); d.taller_bloque2 = v("taller_bloque2"); }
+    const btn = $("button[type=submit]", fe), txt = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Guardando…`; msgEd.textContent = "";
+    let guardado = false;
+    try {
+      const r = await rpc("campamento_lider_guardar", { p_id: j.id, p_datos: d });
+      guardado = true;
+      let n = 0;
+      if (va && r.tipo !== "adulto") {
+        for (const [tipo, et] of [["permiso_medico", "permiso médico"], ["autorizacion_imagen", "autorización"]]) {
+          const files = [...fe.elements["f_" + tipo].files];
+          n += await subirPermisos(j.id, tipo, files, (i, t) => (btn.innerHTML = `<span class="spinner"></span> Subiendo ${et} ${i}/${t}…`));
+        }
+      }
+      dlg.close();
+      toast(`${d.nombres} ${d.apellidos}: ${va ? "confirmado que va" : "marcado que no va"}${n ? ` · ${n} archivo${n > 1 ? "s" : ""} subido${n > 1 ? "s" : ""}` : ""}${r.tipo === "adulto" && j.tipo !== "adulto" ? " · pasó a Adultos (18+)" : ""}`);
+      await recargarAbierta(j.id);
+    } catch (e2) {
+      if (guardado) { dlg.close(); toast(`Los datos se guardaron, pero no se pudo subir un archivo: ${e2.message} Vuelve a subirlo desde su ficha.`, true); recargarAbierta(j.id).catch(() => {}); }
+      else msgEd.textContent = e2.message;
+    } finally { btn.disabled = false; btn.innerHTML = txt; }
+  });
+
+  // Subir permisos directo desde la ficha
+  document.addEventListener("change", async (e) => {
+    const inp = e.target.closest("[data-subir]");
+    if (!inp || !inp.files.length) return;
+    const files = [...inp.files], lbl = inp.closest("label"), txt = lbl.firstChild.textContent;
+    lbl.classList.add("cargando-btn");
+    try {
+      const n = await subirPermisos(inp.dataset.id, inp.dataset.subir, files, (i, t) => (lbl.firstChild.textContent = `Subiendo ${i}/${t}…`));
+      toast(`${n} archivo${n > 1 ? "s" : ""} subido${n > 1 ? "s" : ""}`);
+      await recargarAbierta(inp.dataset.id);
+    } catch (err) {
+      toast(err.message, true);
+      lbl.firstChild.textContent = txt; lbl.classList.remove("cargando-btn"); inp.value = "";
+    }
+  });
+  // Quitar un archivo equivocado
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-quitar]");
+    if (!b) return;
+    if (!confirm("¿Quitar este archivo de su ficha? Se borra y no se puede recuperar.")) return;
+    b.disabled = true;
+    try {
+      await rpc("campamento_lider_quitar_archivo", { p_id: b.dataset.id, p_ruta: b.dataset.quitar });
+      try {
+        await fetch(`${C.supabaseUrl}/storage/v1/object/${C.bucket}`, {
+          method: "DELETE", headers: { apikey: C.supabaseKey, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ prefixes: [b.dataset.quitar] }),
+        });
+      } catch { /* ya no está en la ficha; si no se pudo borrar del almacenamiento no pasa nada */ }
+      toast("Archivo quitado");
+      await recargarAbierta(b.dataset.id);
+    } catch (err) { toast(err.message, true); b.disabled = false; }
   });
 
   // ---------------- Pestañas ----------------

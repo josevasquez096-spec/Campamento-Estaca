@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lideres.css?v=2026122301">
+  <link rel="stylesheet" href="css/lideres.css?v=2026122701">
 </head>
 <body class="panel">
 
@@ -202,8 +202,76 @@
     <div id="cargando" class="cargando"><span class="spinner light"></span> Cargando…</div>
   </main>
 
+  <!-- Confirmar / editar datos (lo usa el líder) -->
+  <dialog id="dlg-editar" class="dlg" aria-labelledby="ed-titulo">
+    <form id="f-editar" novalidate autocomplete="off">
+      <header class="dlg-head">
+        <div><h2 id="ed-titulo">Confirmar asistencia</h2><p class="muted small" id="ed-sub"></p></div>
+        <button type="button" class="btn btn-ghost sm" data-cerrar aria-label="Cerrar">✕</button>
+      </header>
+      <div class="dlg-body">
+        <fieldset class="seg-va">
+          <legend>¿Va al campamento?</legend>
+          <label><input type="radio" name="asistira" value="true"> Sí, va</label>
+          <label><input type="radio" name="asistira" value="false"> No va</label>
+        </fieldset>
+        <label class="solo-no">Motivo (opcional) <input name="motivo_no_asiste"></label>
+
+        <h3>Datos</h3>
+        <p class="aviso-edad" id="ed-aviso-edad" hidden>La edad y los datos vienen de la lista del campamento pasado: revísalos con el joven o su familia.</p>
+        <div class="ed-grid">
+          <label>Nombres * <input name="nombres" required></label>
+          <label>Apellidos * <input name="apellidos" required></label>
+          <label>Edad <input name="edad" type="number" min="5" max="99" inputmode="numeric"></label>
+          <label>Fecha de nacimiento <input name="fecha_nacimiento" type="date"></label>
+          <label>Género <select name="genero"><option value="">—</option><option>Masculino</option><option>Femenino</option></select></label>
+          <label>Barrio <select name="barrio" id="ed-barrio"></select></label>
+          <label>Tutor (padre, madre o encargado) <input name="tutor"></label>
+          <label>Teléfono 1 <input name="telefono1" type="tel" inputmode="tel" placeholder="809-000-0000"></label>
+          <label>Teléfono 2 <input name="telefono2" type="tel" inputmode="tel" placeholder="Opcional"></label>
+          <label>Celular del joven <input name="telefono_joven" type="tel" inputmode="tel" placeholder="Opcional"></label>
+        </div>
+
+        <h3>Emergencia y salud</h3>
+        <div class="ed-grid">
+          <label>Contacto de emergencia <input name="contacto_emergencia"></label>
+          <label>Teléfono de emergencia <input name="tel_emergencia" type="tel" inputmode="tel" placeholder="809-000-0000"></label>
+          <label>Alergias <input name="alergias" placeholder="Ninguna"></label>
+          <label>Medicamentos <input name="medicamentos" placeholder="Ninguno"></label>
+          <label>¿Se los toma solo/a? <select name="autoadministra"><option value="">—</option><option value="true">Sí</option><option value="false">No, hay que ayudarle</option></select></label>
+          <label>Dieta especial <input name="dieta_especial" placeholder="Opcional"></label>
+          <label class="ancho">Condiciones de salud <input name="condiciones" placeholder="Opcional"></label>
+        </div>
+
+        <div class="solo-va solo-joven">
+          <h3>Talleres</h3>
+          <div class="ed-grid">
+            <label>Bloque 1 · 9:00 <select name="taller_bloque1"></select></label>
+            <label>Bloque 2 · 10:00 <select name="taller_bloque2"></select></label>
+          </div>
+        </div>
+
+        <div class="solo-va solo-joven">
+          <h3>Permisos que te enviaron (opcional)</h3>
+          <p class="muted small ed-nota">Fotos o PDF. La autorización de imagen debe estar firmada por el padre, la madre o el tutor.</p>
+          <div class="ed-grid">
+            <label>Permiso médico <input name="f_permiso_medico" type="file" accept="image/*,application/pdf" multiple></label>
+            <label>Autorización de imagen <input name="f_autorizacion_imagen" type="file" accept="image/*,application/pdf" multiple></label>
+          </div>
+        </div>
+
+        <label class="ancho">Comentarios <input name="comentarios" placeholder="Opcional (p. ej. “Confirmó la mamá por WhatsApp”)"></label>
+        <p class="auth-msg err" id="ed-msg" role="alert"></p>
+      </div>
+      <footer class="dlg-foot">
+        <button type="button" class="btn btn-ghost" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-glow">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="js/config.js?v=2026121401"></script>
-  <script src="js/lideres.js?v=2026122301"></script>
+  <script src="js/lideres.js?v=2026122701"></script>
 </body>
 </html>
