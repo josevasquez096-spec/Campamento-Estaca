@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lideres.css?v=2026122701">
+  <link rel="stylesheet" href="css/lideres.css?v=2026122801">
 </head>
 <body class="panel">
 
@@ -61,7 +61,7 @@
       <!-- Resumen -->
       <div class="tab" data-panel="resumen">
         <button type="button" class="aviso" id="aviso-dup" hidden></button>
-        <div class="kpis" id="kpis"></div>
+        <div class="kpis tres" id="kpis"></div>
         <div class="card pad">
           <h2>Resumen por barrio</h2>
           <div class="table-scroll"><table class="tbl" id="tbl-barrios"></table></div>
@@ -130,10 +130,10 @@
           <input id="q" type="search" placeholder="Buscar nombre, tutor o teléfono">
           <select id="f-barrio"></select>
           <select id="f-estado">
-            <option value="">Todos los estados</option>
-            <option value="si">Van</option>
-            <option value="no">No van</option>
-            <option value="sin">Sin responder (del campamento pasado)</option>
+            <option value="si" selected>Inscritos (confirmaron que van)</option>
+            <option value="sin">Potenciales (del campamento pasado, sin confirmar)</option>
+            <option value="no">Dijeron que no van</option>
+            <option value="">Todos en la base de datos</option>
           </select>
           <select id="f-docs">
             <option value="">Permisos: todos</option>
@@ -168,16 +168,16 @@
 
       <!-- Adultos -->
       <div class="tab" data-panel="adultos" hidden>
-        <div class="kpis" id="kpis-adultos"></div>
+        <div class="kpis tres" id="kpis-adultos"></div>
         <div class="card pad" id="roles-adultos"></div>
         <div class="filters" style="margin-top:16px">
           <input id="qa" type="search" placeholder="Buscar nombre o teléfono">
           <select id="fa-barrio"></select>
           <select id="fa-estado">
-            <option value="">Todos los estados</option>
-            <option value="si">Van</option>
-            <option value="no">No van</option>
-            <option value="sin">Sin responder</option>
+            <option value="si" selected>Inscritos (confirmaron que van)</option>
+            <option value="sin">Potenciales (sin responder)</option>
+            <option value="no">Dijeron que no van</option>
+            <option value="">Todos en la base de datos</option>
           </select>
           <button class="btn btn-ghost sm" id="btn-csv-adultos">Exportar CSV</button>
         </div>
@@ -272,6 +272,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="js/config.js?v=2026121401"></script>
-  <script src="js/lideres.js?v=2026122701"></script>
+  <script src="js/lideres.js?v=2026122801"></script>
 </body>
 </html>

@@ -153,37 +153,39 @@
   function pintarTodo() { pintarResumen(); pintarPase(); pintarLista(); pintarSalud(); pintarTalleres(); pintarAdultos(); pintarDuplicados(); pintarBorrados(); }
 
   // ---------------- Resumen ----------------
+  // Inscritos = confirmaron que van. Potenciales = de la lista del campamento pasado (17 años o menos) que aún no responden.
+  const potencial = (j) => estado(j) === "sin" && (j.tipo === "adulto" || !(Number(j.edad) > 17));
   function pintarResumen() {
     const J = datos.jovenes;
-    const van = J.filter((j) => estado(j) === "si");
+    const van = J.filter((j) => estado(j) === "si"), pot = J.filter(potencial);
+    const total = van.length + pot.length;
     const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-    const nNo = J.filter((j) => estado(j) === "no").length, nSin = J.filter((j) => estado(j) === "sin").length;
     const conMed = van.filter((j) => nMed(j)).length, conImg = van.filter((j) => nImg(j)).length;
+    const nuevos = van.filter((j) => j.fuente !== "excel").length;
+    const A = datos.adultos, aVan = A.filter((j) => estado(j) === "si").length, aPot = A.filter(potencial).length;
     const k = [
-      ["Jóvenes en la lista", J.length, `${J.filter((j) => j.fuente === "excel").length} del campamento pasado · ${J.filter((j) => j.fuente !== "excel").length} nuevos`, "var(--brand)"],
-      ["Confirmados (van)", van.length, `${pct(van.length, J.length)}% de la lista`, "var(--ok)", pct(van.length, J.length)],
-      ["No van", nNo, `${pct(nNo, J.length)}% de la lista`, "var(--bad)"],
-      ["Sin responder", nSin, "del campamento pasado, aún no confirman", "var(--line-2)"],
-      ["Permiso médico", `${conMed} / ${van.length}`, van.length - conMed ? `Faltan ${van.length - conMed} de los que van` : "Completo", conMed === van.length ? "var(--ok)" : "var(--warn)", pct(conMed, van.length)],
-      ["Autorización de imagen", `${conImg} / ${van.length}`, van.length - conImg ? `Faltan ${van.length - conImg} de los que van` : "Completo", conImg === van.length ? "var(--ok)" : "var(--warn)", pct(conImg, van.length)],
-      ["Toman medicamentos", van.filter((j) => tiene(medicamentos(j))).length, "de los que van · ver pestaña Salud", "var(--bad)"],
-      ["Adultos y líderes que van", datos.adultos.filter((j) => estado(j) === "si").length, `${datos.adultos.length} adultos en total · ver pestaña Adultos`, "var(--brand-2)"],
+      ["Jóvenes inscritos", van.length, `Confirmaron que van · ${van.length - nuevos} del campamento pasado, ${nuevos} nuevos`, "var(--ok)", pct(van.length, total)],
+      ["Potenciales inscritos", pot.length, `Del campamento pasado (17 años o menos), aún no confirman · Potencial total: ${total}`, "var(--line-2)"],
+      ["Adultos y líderes inscritos", aVan, `Potenciales: ${aPot} sin responder · Potencial total: ${aVan + aPot}`, "var(--brand-2)"],
+      ["Permiso médico", `${conMed} / ${van.length}`, van.length - conMed ? `Faltan ${van.length - conMed} de los inscritos` : "Completo", conMed === van.length ? "var(--ok)" : "var(--warn)", pct(conMed, van.length)],
+      ["Autorización de imagen", `${conImg} / ${van.length}`, van.length - conImg ? `Faltan ${van.length - conImg} de los inscritos` : "Completo", conImg === van.length ? "var(--ok)" : "var(--warn)", pct(conImg, van.length)],
+      ["Toman medicamentos", van.filter((j) => tiene(medicamentos(j))).length, "de los inscritos · ver pestaña Salud", "var(--bad)"],
     ];
     $("#kpis").innerHTML = k.map(([t, n, s, c, m]) => `<div class="kpi" style="--c:${c}"><span>${t}</span><b>${n}</b>${s ? `<small>${s}</small>` : ""}${m != null ? `<div class="meter"><i style="width:${m}%"></i></div>` : ""}</div>`).join("");
 
     const grupos = {};
-    J.forEach((j) => { const b = j.barrio || "Sin barrio"; (grupos[b] = grupos[b] || []).push(j); });
+    J.filter((j) => estado(j) === "si" || potencial(j)).forEach((j) => { const b = j.barrio || "Sin barrio"; (grupos[b] = grupos[b] || []).push(j); });
     const orden = [...C.barrios, "Sin barrio"].filter((b) => grupos[b]).concat(Object.keys(grupos).filter((b) => !C.barrios.includes(b) && b !== "Sin barrio"));
     const conLlegada = datos.todos.some((j) => j.llegada === "si");
     const fila = (nombre, L, cls = "") => {
-      const v = L.filter((j) => estado(j) === "si");
+      const v = L.filter((j) => estado(j) === "si"), p = L.filter(potencial).length;
       const comp = v.filter((j) => nMed(j) && nImg(j)).length;
-      const pct = L.length ? (v.length / L.length) * 100 : 0;
-      return `<tr class="${cls}"><td>${esc(nombre)}</td><td class="n">${L.length}</td><td><span class="minibar"><i style="width:${pct}%"></i></span>${v.length}</td>
-        <td class="n">${L.filter((j) => estado(j) === "no").length}</td><td class="n">${L.filter((j) => estado(j) === "sin").length}</td><td class="n">${comp} / ${v.length}</td>${conLlegada ? `<td class="n">${L.filter((j) => j.llegada === "si").length}</td>` : ""}</tr>`;
+      const pct = v.length + p ? (v.length / (v.length + p)) * 100 : 0;
+      return `<tr class="${cls}"><td>${esc(nombre)}</td><td><span class="minibar"><i style="width:${pct}%"></i></span>${v.length}</td>
+        <td class="n">${p}</td><td class="n">${v.length + p}</td><td class="n">${comp} / ${v.length}</td>${conLlegada ? `<td class="n">${L.filter((j) => j.llegada === "si").length}</td>` : ""}</tr>`;
     };
-    $("#tbl-barrios").innerHTML = `<thead><tr><th>Barrio</th><th class="n">En la lista</th><th>Van</th><th class="n">No van</th><th class="n">Sin responder</th><th class="n">Permisos completos</th>${conLlegada ? `<th class="n">Llegaron</th>` : ""}</tr></thead>
-      <tbody>${orden.map((b) => fila(b, grupos[b])).join("")}${orden.length > 1 ? fila("Total", J, "total") : ""}</tbody>`;
+    $("#tbl-barrios").innerHTML = `<thead><tr><th>Barrio</th><th>Inscritos</th><th class="n">Potenciales</th><th class="n">Potencial total</th><th class="n">Permisos completos</th>${conLlegada ? `<th class="n">Llegaron</th>` : ""}</tr></thead>
+      <tbody>${orden.map((b) => fila(b, grupos[b])).join("")}${orden.length > 1 ? fila("Total", J.filter((j) => estado(j) === "si" || potencial(j)), "total") : ""}</tbody>`;
   }
 
   // ---------------- Lista de jóvenes ----------------
@@ -203,7 +205,7 @@
     const b = $("#f-barrio").value, e = $("#f-estado").value, d = $("#f-docs").value;
     return datos.jovenes.filter((j) => {
       if (b && (j.barrio || "Sin barrio") !== b) return false;
-      if (e && estado(j) !== e) return false;
+      if (e === "sin" ? !potencial(j) : e && estado(j) !== e) return false;
       if (d === "faltan" && (estado(j) !== "si" || (nMed(j) && nImg(j)))) return false;
       if (d === "completos" && !(nMed(j) && nImg(j))) return false;
       if (q) {
@@ -218,7 +220,7 @@
 
   function chips(j) {
     const e = estado(j);
-    const c = [`<span class="chip ${e}">${{ si: "Va", no: "No va", sin: "Sin responder" }[e]}</span>`];
+    const c = [`<span class="chip ${e}">${{ si: "Inscrito · va", no: "No va", sin: "Potencial · sin confirmar" }[e]}</span>`];
     if (llegada(j) === "si") c.push(`<span class="chip ok">Llegó</span>`);
     if (j.tipo === "adulto") {
       c.push(`<span class="chip nuevo">${esc(j.rol || "Adulto")}</span>`);
@@ -275,7 +277,7 @@
   }
   function pintarLista() {
     const L = filtrados();
-    $("#conteo").textContent = `${L.length} de ${datos.jovenes.length} jóvenes`;
+    $("#conteo").textContent = `${L.length} ${{ si: L.length === 1 ? "inscrito" : "inscritos", sin: L.length === 1 ? "potencial (aún no confirma)" : "potenciales (aún no confirman)", no: "dijeron que no van", "": "en total en la base de datos" }[$("#f-estado").value]}`;
     $("#lista").innerHTML = L.length ? L.map((j) => tarjeta(j)).join("") : `<p class="vacio">No hay jóvenes con esos filtros.</p>`;
   }
 
@@ -308,24 +310,24 @@
     const b = $("#fa-barrio").value, e = $("#fa-estado").value;
     return datos.adultos.filter((j) => {
       if (b && (j.barrio || "Sin barrio") !== b) return false;
-      if (e && estado(j) !== e) return false;
+      if (e === "sin" ? !potencial(j) : e && estado(j) !== e) return false;
       if (q && !norm(`${j.nombres} ${j.apellidos}`).includes(q) && !(qd.length >= 4 && `${j.telefono1 || ""} ${j.telefono2 || ""}`.replace(/\D/g, "").includes(qd))) return false;
       return true;
     });
   }
   function pintarListaAdultos() {
     const L = adultosFiltrados();
-    $("#conteo-adultos").textContent = `${L.length} de ${datos.adultos.length} adultos`;
+    $("#conteo-adultos").textContent = `${L.length} ${{ si: L.length === 1 ? "inscrito" : "inscritos", sin: L.length === 1 ? "potencial (sin responder)" : "potenciales (sin responder)", no: "dijeron que no van", "": "en total en la base de datos" }[$("#fa-estado").value]}`;
     $("#lista-adultos").innerHTML = L.length ? L.map((j) => tarjeta(j)).join("") : `<p class="vacio">No hay adultos con esos filtros.</p>`;
   }
   function pintarAdultos() {
     const A = datos.adultos, van = A.filter((j) => estado(j) === "si");
-    $("#n-adultos").textContent = A.length || "";
+    const pot = A.filter(potencial).length;
+    $("#n-adultos").textContent = van.length || "";
     const k = [
-      ["Adultos inscritos", A.length, `${A.filter((j) => j.rol).length} con el formulario de adultos`, "var(--brand)"],
-      ["Van", van.length, "", "var(--ok)"],
-      ["No van", A.filter((j) => estado(j) === "no").length, "", "var(--bad)"],
-      ["Sin responder", A.filter((j) => estado(j) === "sin").length, "de la lista del campamento pasado", "var(--line-2)"],
+      ["Adultos inscritos", van.length, `Confirmaron que van · ${van.filter((j) => j.rol).length} con el formulario de adultos`, "var(--ok)"],
+      ["Potencial restante", pot, "De la lista del campamento pasado, aún sin responder (se pueden confirmar)", "var(--line-2)"],
+      ["Potencial total", van.length + pot, "Inscritos + potencial restante", "var(--brand-2)"],
     ];
     $("#kpis-adultos").innerHTML = k.map(([t, n, s, c]) => `<div class="kpi" style="--c:${c}"><span>${t}</span><b>${n}</b>${s ? `<small>${s}</small>` : ""}</div>`).join("");
     const cuenta = (arr) => { const m = {}; arr.forEach((x) => (m[x] = (m[x] || 0) + 1)); return Object.entries(m).sort((a, z) => z[1] - a[1]); };
