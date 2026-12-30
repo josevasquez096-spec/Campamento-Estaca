@@ -60,3 +60,7 @@ Es un sitio estático (HTML, CSS y JS sin dependencias). Con GitHub Pages: *Sett
 ## Configuración
 
 `js/config.js`: URL y clave pública de Supabase, fecha de inicio para la cuenta regresiva, lista de barrios y los enlaces a los formularios. Los formularios para descargar están en `docs/` (`formularioMedico` y `formularioImagen`).
+
+## Publicación
+
+Cada cambio en `main` se publica solo en GitHub Pages (normalmente en menos de un minuto). Si la página no muestra un cambio, revisa en la pestaña **Actions** del repositorio que "pages build and deployment" haya terminado y luego recarga la página en el navegador.
