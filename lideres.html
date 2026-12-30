@@ -91,7 +91,7 @@
 
         <div class="lista-acc">
           <button type="button" class="btn btn-glow" id="btn-rapido">+ Añadir joven en el momento</button>
-          <button type="button" class="btn btn-ghost sm" id="btn-csv-lista">Exportar CSV</button>
+          <button type="button" class="btn btn-ghost sm" id="btn-csv-lista">Exportar a Excel</button>
         </div>
 
         <form id="f-rapido" class="card rapido" hidden novalidate autocomplete="off">
@@ -140,7 +140,7 @@
             <option value="faltan">Les falta algún permiso</option>
             <option value="completos">Permisos completos</option>
           </select>
-          <button class="btn btn-ghost sm" id="btn-csv">Exportar CSV</button>
+          <button class="btn btn-ghost sm" id="btn-csv">Exportar a Excel</button>
         </div>
         <p class="muted small" id="conteo"></p>
         <div id="lista" class="lista"></div>
@@ -151,7 +151,7 @@
       <div class="tab" data-panel="salud" hidden>
         <div class="filters">
           <p class="muted small grow">Jóvenes y adultos que van (o no han respondido) con alergias, medicamentos, dieta o condiciones.</p>
-          <button class="btn btn-ghost sm" id="btn-csv-salud">Exportar CSV</button>
+          <button class="btn btn-ghost sm" id="btn-csv-salud">Exportar a Excel</button>
           <button class="btn btn-ghost sm" onclick="window.print()">Imprimir</button>
         </div>
         <div id="salud" class="lista"></div>
@@ -161,7 +161,7 @@
       <div class="tab" data-panel="talleres" hidden>
         <div class="filters">
           <p class="muted small grow">Anotados por taller (solo jóvenes que confirmaron que van a este campamento).</p>
-          <button class="btn btn-ghost sm" id="btn-csv-talleres">Exportar CSV</button>
+          <button class="btn btn-ghost sm" id="btn-csv-talleres">Exportar a Excel</button>
         </div>
         <div id="talleres" class="talleres-grid"></div>
       </div>
@@ -179,7 +179,7 @@
             <option value="no">Dijeron que no van</option>
             <option value="">Todos en la base de datos</option>
           </select>
-          <button class="btn btn-ghost sm" id="btn-csv-adultos">Exportar CSV</button>
+          <button class="btn btn-ghost sm" id="btn-csv-adultos">Exportar a Excel</button>
         </div>
         <p class="muted small" id="conteo-adultos"></p>
         <div id="lista-adultos" class="lista"></div>
@@ -272,6 +272,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="js/config.js?v=2026121401"></script>
-  <script src="js/lideres.js?v=2026122801"></script>
+  <script src="js/lideres.js?v=2026123001"></script>
 </body>
 </html>
