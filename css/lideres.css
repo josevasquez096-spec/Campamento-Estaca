@@ -375,6 +375,11 @@ a.tel:hover { text-decoration: underline; }
   .ed-grid { grid-template-columns: 1fr; }
 }
 
+.insc { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); margin-bottom: 12px; font-size: 13.5px; color: var(--ink-2); }
+.insc.cerradas { border-left: 3px solid var(--bad); }
+.insc.abiertas { border-left: 3px solid var(--ok); }
+.insc span { flex: 1 1 280px; }
+
 /* Impresión (hoja de salud) */
 @media print {
   body { background: #fff; font-size: 12px; }

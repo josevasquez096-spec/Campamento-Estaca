@@ -328,3 +328,9 @@ legend { font-weight: 700; font-size: .93rem; margin-bottom: 6px; }
 .link-adultos { display: inline-block; margin-top: 18px; font-weight: 800; color: var(--cyan); text-decoration: none; border-bottom: 2px solid rgba(45, 226, 230, .4); }
 .link-adultos:hover { border-color: var(--cyan); }
 .big-emoji { font-size: 3.4rem; line-height: 1; margin-bottom: 6px; }
+
+/* Inscripciones cerradas */
+.cerrado { text-align: center; padding: 34px 24px; max-width: 640px; margin: 0 auto; }
+.cerrado h3 { font-size: 1.4rem; margin: 4px 0 12px; }
+.cerrado p { margin: 8px 0; }
+.cerrado .small-adultos { margin-top: 18px; font-size: .92rem; }

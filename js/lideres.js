@@ -124,7 +124,26 @@
       if (sesion) { toast(e.message, true); mostrar("acceso"); } // si salir() ya cerró sesión, ya está en acceso
     }
   }
+  // Inscripciones de jóvenes abiertas/cerradas (el formulario público las respeta).
+  function pintarInsc(abiertas) {
+    const el = $("#insc");
+    el.hidden = false;
+    el.className = "insc " + (abiertas ? "abiertas" : "cerradas");
+    el.innerHTML = abiertas
+      ? `<span><b>Inscripciones de jóvenes: abiertas.</b> Los jóvenes pueden confirmar y registrarse en la página.</span><button type="button" class="btn btn-ghost sm" data-insc="false">Cerrar inscripciones</button>`
+      : `<span><b>Inscripciones de jóvenes: cerradas.</b> La página ya no deja confirmar ni registrarse. Desde este panel sí puedes confirmar, añadir y subir permisos.</span><button type="button" class="btn btn-ghost sm" data-insc="true">Reabrir</button>`;
+  }
+  $("#insc").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-insc]");
+    if (!b) return;
+    const abrir = b.dataset.insc === "true";
+    if (!confirm(abrir ? "¿Reabrir las inscripciones? Los jóvenes podrán volver a confirmar y registrarse en la página." : "¿Cerrar las inscripciones? Los jóvenes ya no podrán confirmar ni registrarse en la página.")) return;
+    b.disabled = true;
+    try { pintarInsc(await rpc("campamento_set_inscripciones", { p_abiertas: abrir })); toast(abrir ? "Inscripciones abiertas" : "Inscripciones cerradas"); }
+    catch (err) { toast(err.message, true); b.disabled = false; }
+  });
   async function cargar() {
+    rpc("campamento_inscripciones_abiertas").then(pintarInsc).catch(() => {});
     const d = await rpc("campamento_panel");
     const todos = aplicarCola(d.jovenes || []);
     datos = { ...d, todos, borrados: d.borrados || [], jovenes: todos.filter((j) => j.tipo !== "adulto"), adultos: todos.filter((j) => j.tipo === "adulto") };

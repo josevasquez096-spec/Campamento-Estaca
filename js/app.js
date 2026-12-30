@@ -576,4 +576,17 @@
 
   irA(1);
   state.listo = true;
+
+  // ---------------- Inscripciones abiertas o cerradas (lo deciden los líderes) ----------------
+  function cerrarInscripciones() {
+    $("#wizard").hidden = true;
+    $("#confirmar-sub").hidden = true;
+    $("#cerrado").hidden = false;
+    $("#confirmar-titulo").textContent = "Inscripciones cerradas";
+    $("#cta-hero").textContent = "Inscripciones cerradas 🔒";
+    $("#cta-nav").textContent = "Cerradas";
+  }
+  rpc("campamento_inscripciones_abiertas")
+    .then((abiertas) => { if (abiertas === false) cerrarInscripciones(); else $("#wizard").hidden = false; })
+    .catch(() => { $("#wizard").hidden = false; }); // sin conexión: el servidor igual bloquea si están cerradas
 })();

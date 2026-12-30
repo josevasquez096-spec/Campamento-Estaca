@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=2026121402">
+  <link rel="stylesheet" href="css/styles.css?v=2026123101">
 </head>
 <body>
   <div class="sky" aria-hidden="true"><div class="stars"></div><div class="stars s2"></div><div class="glow g1"></div><div class="glow g2"></div></div>
@@ -21,7 +21,7 @@
       <a href="#dias">Programa</a>
       <a href="#llevar">¿Qué llevo?</a>
       <a href="adultos.html">Adultos</a>
-      <a class="nav-cta" href="#confirmar">Confirmar</a>
+      <a class="nav-cta" href="#confirmar" id="cta-nav">Confirmar</a>
     </nav>
   </header>
 
@@ -43,7 +43,7 @@
         <div><b id="cd-s">--</b><span>seg</span></div>
       </div>
 
-      <a href="#confirmar" class="btn btn-glow big">¡Confirmar mi asistencia! 🙌</a>
+      <a href="#confirmar" class="btn btn-glow big" id="cta-hero">¡Confirmar mi asistencia! 🙌</a>
       <div><a href="adultos.html" class="link-adultos">¿Eres adulto, líder o voluntario? Inscríbete aquí →</a></div>
       <div class="floaters" aria-hidden="true"><span>✨</span><span>🔥</span><span>🎶</span><span>⭐</span><span>🌴</span><span>💛</span></div>
     </section>
@@ -76,10 +76,18 @@
 
     <!-- FORMULARIO -->
     <section id="confirmar" class="section">
-      <h2 class="section-title">Confirma tu asistencia</h2>
-      <p class="section-sub">¿Fuiste al <b>campamento pasado (2026)</b>? Búscate y llenaremos tus datos con lo que pusiste esa vez. 😉 ¿Es tu primer campamento? Regístrate como nuevo/a.<br><b>¿Tienes 18 años o más?</b> <a href="adultos.html" class="link-adultos" style="margin-top:6px">Inscríbete como adulto, líder o voluntario →</a></p>
+      <h2 class="section-title" id="confirmar-titulo">Confirma tu asistencia</h2>
+      <div class="card cerrado" id="cerrado" hidden>
+        <div class="big-emoji">🔒</div>
+        <h3>Las inscripciones para jóvenes ya cerraron</h3>
+        <p>Si ya confirmaste tu asistencia, <b>¡nos vemos el 4 de enero!</b> 🙌</p>
+        <p class="muted">¿Tienes dudas, te falta entregar un permiso o necesitas cambiar algún dato? Habla con los líderes de tu barrio: ellos pueden ayudarte.</p>
+        <p class="muted small-adultos">¿Eres adulto, líder o voluntario? <a href="adultos.html" class="link-adultos">Inscríbete aquí →</a></p>
+      </div>
 
-      <div class="card wizard" id="wizard">
+      <p class="section-sub" id="confirmar-sub">¿Fuiste al <b>campamento pasado (2026)</b>? Búscate y llenaremos tus datos con lo que pusiste esa vez. 😉 ¿Es tu primer campamento? Regístrate como nuevo/a.<br><b>¿Tienes 18 años o más?</b> <a href="adultos.html" class="link-adultos" style="margin-top:6px">Inscríbete como adulto, líder o voluntario →</a></p>
+
+      <div class="card wizard" id="wizard" hidden>
         <ol class="steps" id="steps">
           <li data-step="1"><span>1</span><em>Búscate</em></li>
           <li data-step="2"><span>2</span><em>Tus datos</em></li>
@@ -299,6 +307,6 @@
 
   <canvas id="confetti" aria-hidden="true"></canvas>
   <script src="js/config.js?v=2026121402"></script>
-  <script src="js/app.js?v=2026121402"></script>
+  <script src="js/app.js?v=2026123101"></script>
 </body>
 </html>
