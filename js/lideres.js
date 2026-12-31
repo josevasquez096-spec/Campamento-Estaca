@@ -934,8 +934,8 @@
     editando = j;
     const c = j.confirmacion || {};
     fe.reset();
-    $("#ed-titulo").textContent = j.confirmacion ? "Editar datos" : "Confirmar asistencia";
-    $("#ed-sub").textContent = `${j.nombres} ${j.apellidos} · ${barrioDe(j)}${j.tipo === "adulto" ? " · Adulto" : ""}`;
+    $("#ed-titulo").textContent = j._nuevo ? "Inscribir joven" : j.confirmacion ? "Editar datos" : "Confirmar asistencia";
+    $("#ed-sub").textContent = j._nuevo ? "Queda inscrito en la lista (no lo marca como que llegó)." : `${j.nombres} ${j.apellidos} · ${barrioDe(j)}${j.tipo === "adulto" ? " · Adulto" : ""}`;
     $("#ed-aviso-edad").hidden = !!j.confirmacion || j.fuente !== "excel";
     $("#ed-barrio").innerHTML = `<option value="">—</option>` + [...new Set([...C.barrios, "Estaca", "Otro", ...(j.barrio ? [j.barrio] : [])])].map((b) => `<option>${esc(b)}</option>`).join("");
     fe.taller_bloque1.innerHTML = opcionesTaller(1, c.taller_bloque1);
@@ -946,7 +946,8 @@
       tutor: j.tutor, telefono1: j.telefono1, telefono2: j.telefono2, telefono_joven: c.telefono_joven,
       contacto_emergencia: c.contacto_emergencia || (j.confirmacion ? "" : j.tutor), tel_emergencia: c.tel_emergencia || (j.confirmacion ? "" : j.telefono1),
       alergias: alergias(j), medicamentos: medicamentos(j), autoadministra: c.autoadministra == null ? "" : String(c.autoadministra),
-      dieta_especial: c.dieta_especial, condiciones: c.condiciones, taller_bloque1: c.taller_bloque1, taller_bloque2: c.taller_bloque2, comentarios: c.comentarios,
+      dieta_especial: c.dieta_especial, condiciones: c.condiciones, taller_bloque1: c.taller_bloque1, taller_bloque2: c.taller_bloque2,
+      comentarios: j._nuevo ? "Inscrito por un líder después del cierre del formulario" : c.comentarios,
     };
     Object.entries(val).forEach(([k, v]) => {
       const el = fe.elements[k];
@@ -959,6 +960,8 @@
     $(".dlg-body", fe).scrollTop = 0;
   }
   fe.addEventListener("change", (e) => { if (e.target.name === "asistira") pintarEstadoForm(); });
+  $("#btn-inscribir").addEventListener("click", () =>
+    abrirEditar({ _nuevo: true, id: uuid(), tipo: "joven", fuente: "manual", nombres: "", apellidos: "", barrio: $("#f-barrio").value || null, confirmacion: null }));
   $$("[data-cerrar]", dlg).forEach((b) => b.addEventListener("click", () => dlg.close()));
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-editar]");
@@ -974,6 +977,11 @@
     if (!fe.asistira.value) return err("Marca si va o no va.");
     if (!v("nombres")) return err("Escribe el nombre.", "nombres");
     if (!v("apellidos")) return err("Escribe el apellido.", "apellidos");
+    if (j._nuevo && !v("barrio")) return err("Elige el barrio.", "barrio");
+    if (j._nuevo) {
+      const igual = datos.todos.find((x) => norm(`${x.nombres} ${x.apellidos}`).replace(/\s+/g, " ") === norm(`${v("nombres")} ${v("apellidos")}`).replace(/\s+/g, " "));
+      if (igual && !confirm(`Ya hay alguien con ese nombre en la lista (${igual.nombres} ${igual.apellidos} · ${barrioDe(igual)}). Si es la misma persona, cancela y usa su ficha. ¿Inscribir de todos modos?`)) return;
+    }
     for (const [k, t] of [["telefono1", "teléfono 1"], ["telefono2", "teléfono 2"], ["telefono_joven", "celular del joven"], ["tel_emergencia", "teléfono de emergencia"]])
       if (v(k) && v(k).replace(/\D/g, "").length !== 10) return err(`El ${t} debe tener 10 dígitos.`, k);
     const va = fe.asistira.value === "true";
@@ -986,6 +994,10 @@
     btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Guardando…`; msgEd.textContent = "";
     let guardado = false;
     try {
+      if (j._nuevo) {
+        await rpc("campamento_agregar_rapido", { p_id: j.id, p_datos: { nombres: d.nombres, apellidos: d.apellidos, modo: "inscribir" } });
+        j._nuevo = false; j._recien = true; j.confirmacion = { asistira: true }; // si algo falla abajo, el próximo intento solo edita
+      }
       const r = await rpc("campamento_lider_guardar", { p_id: j.id, p_datos: d });
       guardado = true;
       let n = 0;
@@ -996,11 +1008,11 @@
         }
       }
       dlg.close();
-      toast(`${d.nombres} ${d.apellidos}: ${va ? "confirmado que va" : "marcado que no va"}${n ? ` · ${n} archivo${n > 1 ? "s" : ""} subido${n > 1 ? "s" : ""}` : ""}${r.tipo === "adulto" && j.tipo !== "adulto" ? " · pasó a Adultos (18+)" : ""}`);
+      toast(`${d.nombres} ${d.apellidos}: ${j._recien ? "inscrito" : va ? "confirmado que va" : "marcado que no va"}${n ? ` · ${n} archivo${n > 1 ? "s" : ""} subido${n > 1 ? "s" : ""}` : ""}${r.tipo === "adulto" && j.tipo !== "adulto" ? " · pasó a Adultos (18+)" : ""}`);
       await recargarAbierta(j.id);
     } catch (e2) {
       if (guardado) { dlg.close(); toast(`Los datos se guardaron, pero no se pudo subir un archivo: ${e2.message} Vuelve a subirlo desde su ficha.`, true); recargarAbierta(j.id).catch(() => {}); }
-      else msgEd.textContent = e2.message;
+      else { msgEd.textContent = e2.message; if (j._recien) cargar().catch(() => {}); }
     } finally { btn.disabled = false; btn.innerHTML = txt; }
   });
 
