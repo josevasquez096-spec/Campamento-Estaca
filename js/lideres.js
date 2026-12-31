@@ -166,7 +166,7 @@
   const barrioDe = (j) => j.barrio || (j.barrio_original ? `Sin barrio (${j.barrio_original})` : "Sin barrio");
   const nombreTaller = (id) => { const t = datos.talleres.find((x) => x.id === id); return t ? t.nombre : ""; };
   const telLink = (t) => { const d = String(t || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `<a class="tel" href="tel:+1${d}">${esc(t)}</a>` : esc(t || "—"); };
-  const origen = (j) => ({ web: "Nuevo: se registró en esta página", lider: "Añadido por un líder el día del campamento" }[j.fuente] || "Lista del campamento pasado (2026)");
+  const origen = (j) => ({ web: "Nuevo: se registró en esta página", lider: "Añadido por un líder el día del campamento", manual: "Inscrito por un líder (después del cierre del formulario)" }[j.fuente] || "Lista del campamento pasado (2026)");
   const tieneSalud = (j) => tiene(alergias(j)) || tiene(medicamentos(j)) || (j.confirmacion && (tiene(j.confirmacion.dieta_especial) || tiene(j.confirmacion.condiciones) || tiene(j.confirmacion.otras_necesidades)));
 
   function pintarTodo() { pintarResumen(); pintarPase(); pintarLista(); pintarSalud(); pintarTalleres(); pintarAdultos(); pintarDuplicados(); pintarBorrados(); }
@@ -291,7 +291,7 @@
     const t = j.tipo === "adulto" ? (c.dias && c.dias.length ? `Días: ${c.dias.join(", ")}` : "") : [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).join(" · ");
     return `<details class="joven"${abierta ? " open" : ""}><summary>
       <span class="nm">${esc(j.nombres)} ${esc(j.apellidos)}</span><span class="chips">${chips(j)}</span>
-      <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años${j.confirmacion ? "" : " (en 2026)"}</span>` : ""}${j.fuente === "web" ? `<span>Nuevo registro</span>` : j.fuente === "lider" ? `<span>Añadido en el campamento</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
+      <span class="sub"><span>${esc(barrioDe(j))}</span>${j.edad ? `<span>${esc(j.edad)} años${j.confirmacion ? "" : " (en 2026)"}</span>` : ""}${j.fuente === "web" ? `<span>Nuevo registro</span>` : j.fuente === "lider" ? `<span>Añadido en el campamento</span>` : j.fuente === "manual" ? `<span>Inscrito por un líder</span>` : ""}${t ? `<span>${esc(t)}</span>` : ""}</span>
     </summary>${j.tipo === "adulto" ? detalleAdulto(j) : detalle(j)}</details>`;
   }
   function pintarLista() {
@@ -563,7 +563,7 @@
   const fecha = (f) => (f ? new Date(f).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" }) : "—");
   function columnaDup(j) {
     const c = j.confirmacion || {};
-    const etiqueta = j.fuente === "web" ? `Registro nuevo · ${esc(fecha(j.creado))}` : j.fuente === "lider" ? `Añadido por un líder · ${esc(fecha(j.creado))}` : "Lista del campamento pasado (2026)";
+    const etiqueta = j.fuente === "web" ? `Registro nuevo · ${esc(fecha(j.creado))}` : j.fuente === "lider" ? `Añadido por un líder · ${esc(fecha(j.creado))}` : j.fuente === "manual" ? `Inscrito por un líder · ${esc(fecha(j.creado))}` : "Lista del campamento pasado (2026)";
     const tels = [j.telefono1, j.telefono2].filter(Boolean).map(telLink).join("<br>") || "—";
     const talleres = [nombreTaller(c.taller_bloque1), nombreTaller(c.taller_bloque2)].filter(Boolean).map(esc).join("<br>");
     return `<div class="dup-col"><p class="dup-tag">${etiqueta}</p><h3>${esc(j.nombres)} ${esc(j.apellidos)}</h3>${dl([
